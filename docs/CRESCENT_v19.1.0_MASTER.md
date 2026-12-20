@@ -92,3 +92,6 @@ All ten metric details in one continuous vertical scroll, opening at selected cr
 
 ### v19.3.3
 Crescent tab resets to calendar, compact sticky back without full-width background, metric values match status colors, explicit calendar arrow placement (Arabic next left, previous right; English reverse), restore pageScroll position. Commits 9f1cf142, 6088b8f0, c1d49a06. Syntax checked; device and deployment verification pending. Netlify unchanged.
+
+### v19.3.4
+User reported v19.3.3 corrections not visible. Versioned crescent script and matching precache, explicit compact back CSS, metric color priority, explicit calendar direction, weekday above both dates in gold. Repository readback and syntax checks; live browser/device behavior not verified. Netlify unchanged.

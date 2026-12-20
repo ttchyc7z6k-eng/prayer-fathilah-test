@@ -77,3 +77,6 @@
 
 ## v19.1.1 — approved metric UI
 All ten cards equal size; independent detail screens; gold title, contrasting definition, large actual value right and status left in Arabic, dynamic colour scale and thresholds, return to criteria. Lag diagram half-set Sun at horizon, crescent above, dashed descent. Age timeline; elongation observer rays; illumination phases; width thickness arrow; ARCV vertical difference; altitude horizon angle; DAZ compass; cloud six stages; visibility six landscapes. Use previously supplied drawings as design references. Preserve scoring. Records require verification. Initial implementation committed 5d12b446; visual review pending. Other approved header and time-table corrections remain pending. Netlify unchanged.
+
+### v19.1.1 build 2 feedback
+Use Western digits throughout crescent UI in both languages; distinct compact front icons centered and filling cards; uniform status rectangles; smooth crescent geometry; contrasting width measurement lines; relative signed azimuth and altitude for horizon diagrams. Implement compact header and astronomical table (items 1 and 2). Initial changes committed 894cd508, a2162d02, 014a0599, 5a1bca25. Remaining: visual/device verification, true crescent orientation, complete city picker/timezone, refine all front icons and header, verified records. No Netlify deployment.

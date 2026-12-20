@@ -29,8 +29,8 @@ try{
  let prev=A.SearchRiseSet(A.Body.Moon,ob,-1,new Date(sunset-1000),-1.2);
  let ms=(horizon.mh.altitude>-0.3&&after)?after.date.getTime():prev?prev.date.getTime():null;
  let lag=ms==null?null:(ms-sunset)/60000;
- if(lag!=null)lag=clamp(lag,-150,150);
- let best=sunset+(lag>0?Math.min(90,4*lag/9)*60000:0);
+ 
+ let best=sunset+(lag>0?4*lag/9*60000:0);
  let g=geo(best,ob),ill=A.Illumination(A.Body.Moon,new Date(best)),con=A.SearchMoonPhase(0,new Date(best),-35);
  let conjunction=con?con.date.getTime():null;
  let age=conjunction==null?null:(best-conjunction)/3600000;
@@ -172,7 +172,7 @@ window.crescentSetWeather=x=>{cfg.useWeather=x;persist();weather=null;render();i
 window.crescentSetLoc=x=>{cfg.usePrayerLocation=x;persist();weather=null;render()};
 window.crescentSaveLoc=()=>{let lat=Number(document.getElementById("crescentLat")?.value),lon=Number(document.getElementById("crescentLon")?.value);if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>89||Math.abs(lon)>180){alert(tr("إحداثيات غير صالحة","Invalid coordinates"));return}cfg.lat=lat;cfg.lon=lon;persist();weather=null;render()};
 window.crescentReset=()=>{cfg.usePrayerLocation=true;cfg.useWeather=true;cfg.monthChoice="sighting";persist();weather=null;render()};
-window.crescentManualApply=()=>{
+window.crescentManualApply=()=>{alert(tr("التعديل غير مفعّل في هذه النسخة الأولية","Calendar changes are disabled in this preliminary trial"));return;
  let elem=document.getElementById("crescentManualDate"),d=elem?.value;
  if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d))return;
  let ms=civil(d),last=fastDate(ms+offsetOn(ms)*DAY),previous=fastDate(ms-DAY+offsetOn(ms-DAY)*DAY);

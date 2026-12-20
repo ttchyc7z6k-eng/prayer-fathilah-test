@@ -83,3 +83,6 @@ Use Western digits throughout crescent UI in both languages; distinct compact fr
 
 ## v19.3.1 pending release
 Approved green palette: very possible #39ef55, possible #25b746, difficult #528347. Apply everywhere including future global map. Percentages match status color, display rounded integers, preserve calculation precision. Restore full detail diagrams on front cards. Pending header duplicate removal, arrow reversal, date right/moon left, visual verification. Arabic calendar month left/day right. Work on isolated branch; no publication until user finishes corrections.
+
+### v19.3.1 build 2
+Arabic Hijri dates use Arabic-Indic digits; Gregorian dates and measurements use Western digits. Arabic numeric dates visually year/month/day, day on right. Compact astronomical times, conjunction dates and time on separate lines, remove repeated heading, reverse day arrows, location name inside clickable location button, date right and moon left. Code committed 100787b0; cache 46e6f27d. Browser verification pending. Netlify untouched.

@@ -80,3 +80,6 @@ All ten cards equal size; independent detail screens; gold title, contrasting de
 
 ### v19.1.1 build 2 feedback
 Use Western digits throughout crescent UI in both languages; distinct compact front icons centered and filling cards; uniform status rectangles; smooth crescent geometry; contrasting width measurement lines; relative signed azimuth and altitude for horizon diagrams. Implement compact header and astronomical table (items 1 and 2). Initial changes committed 894cd508, a2162d02, 014a0599, 5a1bca25. Remaining: visual/device verification, true crescent orientation, complete city picker/timezone, refine all front icons and header, verified records. No Netlify deployment.
+
+## v19.3.1 pending release
+Approved green palette: very possible #39ef55, possible #25b746, difficult #528347. Apply everywhere including future global map. Percentages match status color, display rounded integers, preserve calculation precision. Restore full detail diagrams on front cards. Pending header duplicate removal, arrow reversal, date right/moon left, visual verification. Arabic calendar month left/day right. Work on isolated branch; no publication until user finishes corrections.

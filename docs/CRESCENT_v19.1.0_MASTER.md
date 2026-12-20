@@ -95,3 +95,6 @@ Crescent tab resets to calendar, compact sticky back without full-width backgrou
 
 ### v19.3.4
 User reported v19.3.3 corrections not visible. Versioned crescent script and matching precache, explicit compact back CSS, metric color priority, explicit calendar direction, weekday above both dates in gold. Repository readback and syntax checks; live browser/device behavior not verified. Netlify unchanged.
+
+### v19.3.5 partial review build
+Enlarged Hijri month heading, full color legend and weights, signed azimuth horizon schematic and compass with numeric table. Remaining: exact crescent orientation, complete map, all month-start methods, independent timezone/city picker, verified records, About, lazy loading, weather and scoring audit, actual browser tests. Do not mark complete. Netlify unchanged.

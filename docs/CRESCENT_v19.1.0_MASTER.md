@@ -86,3 +86,6 @@ Approved green palette: very possible #39ef55, possible #25b746, difficult #5283
 
 ### v19.3.1 build 2
 Arabic Hijri dates use Arabic-Indic digits; Gregorian dates and measurements use Western digits. Arabic numeric dates visually year/month/day, day on right. Compact astronomical times, conjunction dates and time on separate lines, remove repeated heading, reverse day arrows, location name inside clickable location button, date right and moon left. Code committed 100787b0; cache 46e6f27d. Browser verification pending. Netlify untouched.
+
+### v19.3.2
+All ten metric details in one continuous vertical scroll, opening at selected criterion, sticky back control, restore previous scroll on return. Commits 61e12c91, ea746f99, 9ac6d2d0. Syntax checked; device and Pages deployment verification pending. Netlify unchanged.

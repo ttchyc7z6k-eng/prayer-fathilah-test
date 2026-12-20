@@ -178,7 +178,7 @@ function mapDisplayScore(o,point){
  const label=document.getElementById("crescentMapScore"),pointer=document.getElementById("crescentMapPointer"),place=document.getElementById("crescentMapCoordinates");
  if(label){label.textContent=score===null?"—%":n(score)+"%";label.style.color=score===null?C[7]:C[metricColor(score)]}
  if(pointer){if(score===null)pointer.style.display="none";else{let i=score>=100?6:Math.max(0,mapRanges.findIndex((v,k)=>k<7&&score>=v&&score<mapRanges[k+1]));let ratio=clamp((score-mapRanges[i])/(mapRanges[i+1]-mapRanges[i]),0,1);pointer.style.left=(100*(i+ratio)/7)+"%";pointer.style.display="block"}}
- if(place)place.textContent=point?n(point.lat)+"° N/S · "+n(point.lon)+"° E/W":"";
+ if(place)place.textContent=point?n(Math.abs(point.lat))+"° "+(point.lat>=0?"N":"S")+" · "+n(Math.abs(point.lon))+"° "+(point.lon>=0?"E":"W"):"";
 }
 const mapLoad=()=>mapData?Promise.resolve(mapData):fetch("vendor/world-map.json").then(r=>{if(!r.ok)throw Error("Map data");return r.json()}).then(j=>mapData=j);
 function mapDraw(){let f=mapFrame;if(!f||!f.cv.isConnected)return;let {cv,ctx,left,top,span,grid,cols,rows,step}=f,W=cv.width,H=cv.height,project=(lon,lat)=>[(lon-left)/span*W,(top-lat)/span*W];ctx.fillStyle="#50565b";ctx.fillRect(0,0,W,H);

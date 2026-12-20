@@ -89,3 +89,6 @@ Arabic Hijri dates use Arabic-Indic digits; Gregorian dates and measurements use
 
 ### v19.3.2
 All ten metric details in one continuous vertical scroll, opening at selected criterion, sticky back control, restore previous scroll on return. Commits 61e12c91, ea746f99, 9ac6d2d0. Syntax checked; device and Pages deployment verification pending. Netlify unchanged.
+
+### v19.3.3
+Crescent tab resets to calendar, compact sticky back without full-width background, metric values match status colors, explicit calendar arrow placement (Arabic next left, previous right; English reverse), restore pageScroll position. Commits 9f1cf142, 6088b8f0, c1d49a06. Syntax checked; device and deployment verification pending. Netlify unchanged.

@@ -1,6 +1,6 @@
-/* Crescent v19.3.24 development preview. Uses Astronomy Engine (MIT).
+/* Crescent v20.0.0 public release. Uses Astronomy Engine (MIT).
    Metrics and scores are heuristic research indicators, not calibrated probabilities.
-   Official month automation and global map are NOT active in this review build. */
+   Automatic month-start integration is not active; global map is astronomical only. */
 (function(){
 "use strict";
 const A=window.Astronomy, DAY=86400000, RAD=Math.PI/180, MOON_KM=1737.4;

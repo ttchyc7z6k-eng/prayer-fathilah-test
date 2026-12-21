@@ -1,4 +1,4 @@
-/* Crescent v19.3.16 development preview. Uses Astronomy Engine (MIT).
+/* Crescent v19.3.17 development preview. Uses Astronomy Engine (MIT).
    Metrics and scores are heuristic research indicators, not calibrated probabilities.
    Official month automation and global map are NOT active in this review build. */
 (function(){
@@ -60,7 +60,7 @@ try{
  let result={d,lat,lon,sunset,sunrise,moonrise,moonset,lag,best,conjunction,age,width,illumination:ill.phase_fraction*100,phase:A.MoonPhase(new Date(sunset)),g,horizon,alt,astro:clamp(f,0,100),parts:{age:ageS,lag:lagS,width:widthS,arcv:arcvS,alt:altS},limits:{ageCap,lagCap,widthCap,altCap,joint}};
  cache.set(key,result);return result;
 }catch(e){console.warn("Crescent astronomy",e);return null}}
-let cfg={usePrayerLocation:true,lat:29.27,lon:48.02,useWeather:true,monthChoice:"sighting",manual:{}};
+let cfg={usePrayerLocation:true,lat:29.27,lon:48.02,useWeather:true,monthWeather:true,monthChoice:"sighting",manual:{}};
 try{cfg={...cfg,...JSON.parse(localStorage.getItem("crescentSettings")||"{}")}}catch(e){}
 let date=lday(Date.now()),pane="calendar",weather=null,weatherBusy=false,mapExpanded=false;
 function coords(){return cfg.usePrayerLocation?{lat:prefs.lat,lon:prefs.lon}:{lat:Number(cfg.lat),lon:Number(cfg.lon)}}
@@ -98,26 +98,44 @@ function weatherScore(cloud,vis){
  let wc=cloud>80?52-(cloud-80)*47/20:cloud>0?89:100;
  return clamp(Math.min(cs*.6+vs*.4,vc,wc),0,100)}
 function nearNewMonth(d){let h=savedMonth(d),len=daysInMonth(d);return h.d<=2||h.d>=len-1}
-let forecast=new Map(),weatherPending=new Map(),weatherSeq=0;
-try{for(let [k,v] of JSON.parse(localStorage.getItem("crescentForecastV1")||"[]"))if(Date.now()-v.saved<10800000)forecast.set(k,v)}catch(e){}
-function forecastKey(o){return Math.round(o.best/3600000)+"/"+o.lat.toFixed(2)+"/"+o.lon.toFixed(2)}
-function cachedWeather(o){if(!o)return null;let v=forecast.get(forecastKey(o));return v&&Date.now()-v.saved<10800000?v.data:null}
-async function getForecast(o){
- if(!o||!Number.isFinite(o.best)||o.best<Date.now()-3600000||o.best>Date.now()+16*DAY)return null;
- let key=forecastKey(o),v=forecast.get(key);if(v&&Date.now()-v.saved<10800000)return v.data;
- if(weatherPending.has(key))return weatherPending.get(key);
- let job=(async()=>{let data=null;try{
- let endpoint="https://api.open-meteo.com/v1/forecast?latitude="+encodeURIComponent(o.lat)+"&longitude="+encodeURIComponent(o.lon)+"&hourly=cloud_cover,visibility&timezone=UTC&forecast_days=16&timeformat=unixtime";
- let res=await fetch(endpoint,{cache:"no-store"});if(!res.ok)throw Error(res.status);let arr=(await res.json()).hourly;if(!arr?.time?.length)throw Error("No hourly data");
- let i=arr.time.reduce((best,t,j)=>Math.abs(t*1000-o.best)<Math.abs(arr.time[best]*1000-o.best)?j:best,0);
- if(Math.abs(arr.time[i]*1000-o.best)>5400000||!Number.isFinite(arr.cloud_cover[i])||!Number.isFinite(arr.visibility[i]))throw Error("Unavailable");
- let cloud=arr.cloud_cover[i],visibility=arr.visibility[i]/1000;data={cloud,visibility,score:weatherScore(cloud,visibility),at:arr.time[i]*1000};
- }catch(e){console.info("Crescent weather unavailable",e)}
- forecast.set(key,{saved:Date.now(),data});for(let [k,v] of forecast)if(Date.now()-v.saved>=10800000)forecast.delete(k);try{localStorage.setItem("crescentForecastV1",JSON.stringify([...forecast].slice(-100)))}catch(e){}return data})().finally(()=>weatherPending.delete(key));weatherPending.set(key,job);return job;
+const WEATHER_LIFETIME=10800000;
+let forecast=new Map(),weatherPending=new Map(),weatherFailure=new Map(),weatherSeq=0;
+try{for(let [k,v] of JSON.parse(localStorage.getItem("crescentForecastV1")||"[]"))if(v?.data?.time?.length&&Date.now()-v.saved<WEATHER_LIFETIME)forecast.set(k,v)}catch(e){}
+function forecastKey(o){return o.lat.toFixed(2)+"/"+o.lon.toFixed(2)}
+function cachedWeather(o){
+ if(!o||!Number.isFinite(o.best))return null;
+ let v=forecast.get(forecastKey(o));if(!v||Date.now()-v.saved>=WEATHER_LIFETIME||!v.data?.time?.length)return null;
+ let arr=v.data,i=arr.time.reduce((k,t,j)=>Math.abs(t*1000-o.best)<Math.abs(arr.time[k]*1000-o.best)?j:k,0);
+ if(Math.abs(arr.time[i]*1000-o.best)>5400000)return null;
+ let cloud=arr.cloud_cover?.[i],vis=arr.visibility?.[i];if(!Number.isFinite(cloud)||!Number.isFinite(vis))return null;
+ let visibility=vis/1000;return {cloud,visibility,score:weatherScore(cloud,visibility),at:arr.time[i]*1000};
 }
-async function requestWeather(o){let seq=++weatherSeq,d=date;weather=null;if(!nearNewMonth(d))return;weatherBusy=true;let data=await getForecast(o);if(seq!==weatherSeq||date!==d||page!==5||!cfg.useWeather)return;let c=coords();if(Math.abs(c.lat-o.lat)>.0001||Math.abs(c.lon-o.lon)>.0001)return;weather=data;weatherBusy=false;render()}
+async function getForecast(o){
+ if(!o||!Number.isFinite(o.best))return null;
+ let now=Date.now(),key=forecastKey(o),cached=cachedWeather(o);if(cached)return cached;
+ if(o.best<now-5*DAY||o.best>now+16*DAY)return null;
+ if(weatherPending.has(key)){await weatherPending.get(key);return cachedWeather(o)}
+ if(now-(weatherFailure.get(key)||0)<30000)return null;
+ let task=(async()=>{try{
+ let url="https://api.open-meteo.com/v1/forecast?latitude="+encodeURIComponent(o.lat)+"&longitude="+encodeURIComponent(o.lon)+"&hourly=cloud_cover,visibility&past_days=5&forecast_days=16&timezone=UTC&timeformat=unixtime";
+ let response=await fetch(url,{cache:"no-store"});if(!response.ok)throw Error(response.status);
+ let arr=(await response.json()).hourly;
+ if(!Array.isArray(arr?.time)||!Array.isArray(arr?.cloud_cover)||!Array.isArray(arr?.visibility)||!arr.time.length)throw Error("No hourly weather");
+ forecast.set(key,{saved:Date.now(),data:{time:arr.time,cloud_cover:arr.cloud_cover,visibility:arr.visibility}});
+ weatherFailure.delete(key);for(let [k,v] of forecast)if(Date.now()-v.saved>=WEATHER_LIFETIME)forecast.delete(k);
+ try{localStorage.setItem("crescentForecastV1",JSON.stringify([...forecast].slice(-16)))}catch(e){}
+ }catch(e){weatherFailure.set(key,Date.now());console.info("Crescent weather not available",e)}})().finally(()=>weatherPending.delete(key));
+ weatherPending.set(key,task);await task;return cachedWeather(o);
+}
+async function requestWeather(o){
+ let seq=++weatherSeq,d=date,key=o&&forecastKey(o);weather=null;weatherBusy=!!o;
+ if(!o)return;
+ let data=await getForecast(o);if(seq!==weatherSeq||date!==d||page!==5)return;
+ let c=coords();if(forecastKey(c)!==key)return;
+ weather=data;weatherBusy=false;render();
+}
 function monthTarget(){let c=coords(),start=civil(monthStart(date)),choices=[29,30].map(k=>{let d=iso(start+(k-1)*DAY);return {d,o:astro(d,c.lat,c.lon,false)}});return (choices.find(z=>z.o&&z.o.conjunction!=null&&z.o.conjunction<z.o.sunset&&z.o.lag>0)||choices[1]).o}
-function updateMonthWeather(fetchNow=false){let box=document.getElementById("crescentMonthSightingScore"),note=document.getElementById("crescentMonthWeatherNote");if(!box||!note)return;let o=monthTarget(),use=cfg.monthWeather!==false,w=cachedWeather(o),score=o?(use&&w?Math.min(o.astro*w.score/100,w.cloud>0?89:100):o.astro):null;box.textContent=score==null?"—":Math.round(score)+"%";box.style.color=C[metricColor(score)];note.hidden=!(use&&!w);if(fetchNow&&use&&o&&!w){let k=forecastKey(o);if(!forecast.has(k)||Date.now()-forecast.get(k).saved>=10800000)getForecast(o).then(()=>{if(page===5&&document.getElementById("crescentMonthSightingScore")&&forecastKey(monthTarget())===k)updateMonthWeather(false)})}}
+function updateMonthWeather(fetchNow=false){let box=document.getElementById("crescentMonthSightingScore"),note=document.getElementById("crescentMonthWeatherNote");if(!box||!note)return;let o=monthTarget(),use=cfg.monthWeather!==false,w=cachedWeather(o),score=o?(use&&w?Math.min(o.astro*w.score/100,w.cloud>0?89:100):o.astro):null;box.textContent=score==null?"—":Math.round(score)+"%";box.style.color=C[metricColor(score)];note.hidden=!(use&&!w);if(fetchNow&&use&&o&&!w)getForecast(o).then(()=>{if(page===5&&document.getElementById("crescentMonthSightingScore")&&monthTarget()?.best===o.best)updateMonthWeather(false)})}
 function present(o){return o?{
  age:o.age,lag:o.lag,elong:o.g.elong,illumination:o.illumination,width:o.width,arcv:o.g.arcv,alt:o.alt,daz:o.g.daz,
  cloud:weather?.cloud??null,visibility:weather?.visibility??null
@@ -171,7 +189,7 @@ let c='<circle cx="180" cy="135" r="99" fill="#193440" stroke="#c9ad78"/>';for(l
 let rows=[[tr("التاريخ الهجري","Hijri date"),hij],[tr("التاريخ الميلادي","Gregorian date"),greg],[tr("أفضل وقت للرصد","Optimal viewing"),time],[tr("ارتفاع الشمس","Sun altitude"),n(altS)+"°",col[0]],[tr("ارتفاع القمر","Moon altitude"),n(altM)+"°",col[1]],["ARCV",n(g.arcv)+"°",col[2]],[tr("البعد الزاوي (الاستطالة)","True elongation"),n(g.elong)+"°",col[3]],[tr("سمت الشمس","Sun azimuth"),n(S.azimuth)+"°",col[4]],[tr("سمت القمر","Moon azimuth"),n(M.azimuth)+"°",col[5]],["DAZ",n(g.daz)+"°",col[6]],[tr("عرض الهلال","Width"),n(o.width)+"′"],[tr("نسبة الإضاءة","Illumination"),n(o.illumination)+"%"],[tr("اتجاه قرني الهلال","Cusp axis"),n(((angle+90)%180+180)%180)+"°"],[tr("عمر الهلال","Age"),n(o.age)+" h"],[tr("مدة المكث","Lag"),n(o.lag)+" min"],[tr("الغطاء السحابي","Cloud cover"),n(weather?.cloud)+"%"],[tr("الرؤية الأفقية","Horizontal visibility"),n(weather?.visibility)+" km"]];
 return svg(b,305)+'<p>'+tr("الارتفاعات الحقيقية دون الانكسار؛ الرسم مكبر توضيحيًا. عند عدم توفر وقت للرصد تُعرض مواضع الغروب.","True altitudes without refraction; diagram exaggerated. Sunset positions shown if no viewing time exists.")+'</p><h3>'+tr("البعد الزاوي الحقيقي (الاستطالة)","True angular separation")+'</h3>'+svg(e,195)+'<p>'+tr("الزاوية مكبرة توضيحيًا.","Angle exaggerated for clarity.")+'</p><h3>'+tr("السمت والاتجاه بالنسبة إلى الراصد","Azimuth and observer direction")+'</h3>'+svg(c,285)+'<table style="width:100%;table-layout:fixed;border-collapse:collapse;background:#102c36">'+rows.map((a,i)=>'<tr style="background:'+(i%2?"#1b3741":"#102c36")+';color:'+(a[2]||"#fff")+'"><td style="padding:9px">'+escape(a[0])+'</td><td style="padding:9px;text-align:center" dir="ltr">'+escape(a[1])+'</td></tr>').join("")+'</table>';
 }
-function mapPanel(){return '<div dir="ltr" style="position:relative"><canvas id="crescentWorld" style="width:100%;aspect-ratio:2/1;background:#50565b;touch-action:none;border-radius:8px"></canvas><div style="position:absolute;right:8px;top:8px;display:grid;gap:4px"><button onclick="crescentMap(1)">+</button><button onclick="crescentMap(-1)">−</button><button onclick="crescentMap(0)">⌖</button></div></div><div id="crescentMapScale" dir="ltr" style="position:relative;margin-top:15px;padding-top:16px"><div id="crescentMapPointer" aria-label="Visibility position" style="display:none;position:absolute;top:0;left:0;transform:translateX(-50%);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:11px solid white;filter:drop-shadow(0 1px 2px #102c36)"></div><div dir="ltr" style="display:flex">'+C.slice(0,7).reverse().map((c,i)=>'<div style="flex:1;text-align:center;font-size:10px"><div style="height:14px;background:'+c+'"></div>'+["0–&lt;1","1–&lt;20","20–&lt;35","35–&lt;50","50–&lt;75","75–&lt;90","90–100"][i]+'</div>').join("")+'</div></div><p style="text-align:center">'+tr("نسبة إمكانية الرؤية الفلكية (%)","Astronomical visibility (%)")+'</p><div id="crescentMapScore" aria-live="polite" style="text-align:center;margin:10px 0 3px;font-size:29px;font-weight:700;line-height:1.25" dir="ltr">—%</div><div id="crescentMapCoordinates" style="text-align:center;font-size:12px;opacity:.9" dir="ltr"></div><p id="crescentMapProgress"></p><div style="display:flex;align-items:center;justify-content:space-between"><button onclick="crescentStep('+(prefs.lang==='en'?-1:1)+')">‹</button><span dir="ltr">'+gd(date)+'</span><button onclick="crescentStep('+(prefs.lang==='en'?1:-1)+')">›</button></div><div id="crescentMapResult"></div><p>'+tr("التقييم الفلكي فقط؛ التوقيت الشمسي المحلي تقريبي. الرمادي: غير متاح أو لم يحسب بعد.","Astronomical only; approximate local solar time. Grey: unavailable or pending.")+'</p>'}
+function mapPanel(){return '<div dir="ltr" style="position:relative"><canvas id="crescentWorld" style="width:100%;aspect-ratio:2/1;background:#50565b;touch-action:none;border-radius:8px"></canvas><div style="position:absolute;right:8px;top:8px;display:grid;gap:4px"><button onclick="crescentMap(1)">+</button><button onclick="crescentMap(-1)">−</button><button onclick="crescentMap(0)">⌖</button></div></div><div id="crescentMapScale" dir="ltr" style="position:relative;margin-top:15px;padding-top:16px"><div id="crescentMapPointer" aria-label="Visibility position" style="display:none;position:absolute;top:0;left:0;transform:translateX(-50%);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:11px solid white;filter:drop-shadow(0 1px 2px #102c36)"></div><div dir="ltr" style="display:flex">'+C.slice(0,7).reverse().map((c,i)=>'<div style="flex:1;text-align:center;font-size:10px"><div style="height:14px;background:'+c+'"></div>'+["0–&lt;1","1–&lt;20","20–&lt;35","35–&lt;50","50–&lt;75","75–&lt;90","90–100"][i]+'</div>').join("")+'</div></div><p style="text-align:center">'+tr("نسبة إمكانية الرؤية الفلكية (%)","Astronomical visibility (%)")+'</p><div id="crescentMapScore" aria-live="polite" style="text-align:center;margin:10px 0 3px;font-size:29px;font-weight:700;line-height:1.25" dir="ltr">—%</div><div id="crescentMapCoordinates" style="text-align:center;font-size:12px;opacity:.9" dir="ltr"></div><p id="crescentMapProgress"></p><div dir="ltr" style="display:flex;align-items:center;justify-content:space-between"><button onclick="crescentStep('+(prefs.lang==='en'?-1:1)+')">‹</button><span dir="ltr">'+gd(date)+'</span><button onclick="crescentStep('+(prefs.lang==='en'?1:-1)+')">›</button></div><div id="crescentMapResult"></div><p>'+tr("التقييم الفلكي فقط؛ التوقيت الشمسي المحلي تقريبي. الرمادي: غير متاح أو لم يحسب بعد.","Astronomical only; approximate local solar time. Grey: unavailable or pending.")+'</p>'}
 let mapZoom=1,mapLat=0,mapLon=0,mapRun=0,mapOpacity=45,mapData=null,mapFrame=null,mapSelected=null;
 const mapRanges=[0,1,20,35,50,75,90,100];
 function mapDisplayScore(o,point){
@@ -243,25 +261,25 @@ function render(){
       dates.push('<button class="crescentCell '+(today?"crescentToday":"")+'" onclick="crescentOpenDay(\''+dd+'\')"><b>'+(en?h.d:String(h.d).replace(/[0-9]/g,c=>"٠١٢٣٤٥٦٧٨٩"[+c]))+'</b>'+phaseGraphic(obj?.phase??0,false)+'<small dir="ltr">'+(en?new Date(v).getUTCDate()+'/'+(new Date(v).getUTCMonth()+1):(new Date(v).getUTCMonth()+1)+'/'+new Date(v).getUTCDate())+'</small>'+(windowDay&&obj?'<i style="background:'+C[metricColor(obj.astro)]+'"></i>':'')+'</button>')}
    head+='<div class="crescentMonthNav" dir="ltr" style="direction:ltr!important;flex-direction:row!important"><button onclick="crescentMonth('+(en?-1:1)+')">‹</button><b style="font-size:clamp(1.35rem,4vw,1.8rem);color:var(--gold);text-align:center">'+escape(monthName)+'</b><button onclick="crescentMonth('+(en?1:-1)+')">›</button></div><div class="crescentGrid" dir="'+(en?"ltr":"rtl")+'">'+weekHeader.join("")+dates.join("")+'</div><button onclick="crescentToday()">'+tr("اليوم","Today")+'</button><p class="crescentNote">'+tr("طور القمر محسوب وقت الغروب المحلي لكل يوم.","Moon phase is calculated at each day's local sunset.")+'</p>';
  }else{
-   head+='<div class="crescentMonthNav"><button onclick="crescentStep(-1)">'+(en?"‹":"‹")+'</button><button onclick="crescentStep(1)">'+(en?"›":"›")+'</button></div><div style="display:flex;justify-content:space-between;gap:8px;margin:8px 0"><button style="border:1px solid #c9a96d;flex:1" onclick="crescentLocationPicker()">⌖ '+escape(cfg.usePrayerLocation?prefs.name:n(selected.lat)+", "+n(selected.lon))+'</button><button style="border:1px solid #c9a96d;flex:1" onclick="crescentCalendar()">▦ '+tr("العودة إلى التقويم","Back to calendar")+'</button></div>';
+   head+='<div class="crescentMonthNav" dir="ltr" style="direction:ltr!important;flex-direction:row!important"><button onclick="crescentStep('+(en?-1:1)+')">‹</button><button onclick="crescentStep('+(en?1:-1)+')">›</button></div><div style="display:flex;justify-content:space-between;gap:8px;margin:8px 0"><button style="border:1px solid #c9a96d;flex:1" onclick="crescentLocationPicker()">⌖ '+escape(cfg.usePrayerLocation?prefs.name:n(selected.lat)+", "+n(selected.lon))+'</button><button style="border:1px solid #c9a96d;flex:1" onclick="crescentCalendar()">▦ '+tr("العودة إلى التقويم","Back to calendar")+'</button></div>';
    if(selected)head+=summary(selected)+sections(selected);else head+='<p>'+tr("الحسابات غير متاحة للموقع والتاريخ المختارين.","Astronomical results unavailable for this location and date.")+'</p>';
  }
  let opened=[...document.querySelectorAll(".crescentAccordion")].map(e=>e.open),beforeScroll=$("pageScroll").scrollTop;
  $('feature').innerHTML=head+'</section>';document.querySelectorAll(".crescentAccordion").forEach((e,j)=>{if(opened[j])e.open=true});if(opened.length)$("pageScroll").scrollTop=beforeScroll;let monthNote=document.getElementById("crescentMonthWeatherNote");if(monthNote){let det=monthNote.closest("details");det.addEventListener("toggle",()=>{if(det.open)updateMonthWeather(true)});if(det.open)updateMonthWeather(true)}let mp=document.getElementById("crescentWorld");if(mp){let det=mp.closest("details");det.addEventListener("toggle",()=>{if(det.open)window.crescentMap(null)})}
 }
-function showDay(d){detailKey=null;date=d;pane="details";weather=null;render();let c=coords(),o=astro(date,c.lat,c.lon,false);if(o&&cfg.useWeather)requestWeather(o)}
+function showDay(d){detailKey=null;date=d;pane="details";weather=null;render();let c=coords(),o=astro(date,c.lat,c.lon,false);if(o)requestWeather(o)}
 window.crescentLocationPicker=()=>{let a=document.querySelectorAll(".crescentAccordion");if(a[6]){a[6].open=true;a[6].scrollIntoView({block:"start"})}};
 window.crescentOpenDay=showDay;
 window.crescentToday=()=>{date=lday(Date.now());pane="calendar";render()};
 window.crescentCalendar=()=>{detailKey=null;pane="calendar";render();$("pageScroll").scrollTop=0};
 window.crescentMonth=n=>{let m=monthStart(date),v=n>0?civil(m)+daysInMonth(m)*DAY:civil(m)-DAY;date=monthStart(iso(v));weather=null;pane="calendar";render()};
-window.crescentStep=n=>{date=iso(civil(date)+n*DAY);weather=null;render();let c=coords(),o=astro(date,c.lat,c.lon,false);if(o&&cfg.useWeather)requestWeather(o)};
+window.crescentStep=n=>{date=iso(civil(date)+n*DAY);weather=null;render();let c=coords(),o=astro(date,c.lat,c.lon,false);if(o)requestWeather(o)};
 window.crescentExplain=key=>{if(key){returnScroll=$("pageScroll").scrollTop;detailKey=key;render();document.getElementById("crescent-metric-"+key)?.scrollIntoView({block:"start",behavior:"instant"})}else{detailKey=null;render();let a=document.querySelectorAll(".crescentAccordion");if(a[2])a[2].open=true;$("pageScroll").scrollTop=returnScroll}};
 window.crescentSetChoice=x=>{cfg.monthChoice=x;persist()};
 window.crescentSetWeather=x=>{cfg.useWeather=x;persist();weather=null;render();if(pane==="details"&&x){let c=coords(),o=astro(date,c.lat,c.lon,false);if(o)requestWeather(o)}};
-window.crescentSetLoc=x=>{cfg.usePrayerLocation=x;persist();weather=null;render()};
-window.crescentSaveLoc=()=>{let lat=Number(document.getElementById("crescentLat")?.value),lon=Number(document.getElementById("crescentLon")?.value);if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>89||Math.abs(lon)>180){alert(tr("إحداثيات غير صالحة","Invalid coordinates"));return}cfg.lat=lat;cfg.lon=lon;persist();weather=null;render()};
-window.crescentReset=()=>{cfg.usePrayerLocation=true;cfg.useWeather=true;cfg.monthChoice="sighting";persist();weather=null;render()};
+window.crescentSetLoc=x=>{cfg.usePrayerLocation=x;persist();weather=null;render();if(pane==="details"){let c=coords();requestWeather(astro(date,c.lat,c.lon,false))}};
+window.crescentSaveLoc=()=>{let lat=Number(document.getElementById("crescentLat")?.value),lon=Number(document.getElementById("crescentLon")?.value);if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>89||Math.abs(lon)>180){alert(tr("إحداثيات غير صالحة","Invalid coordinates"));return}cfg.lat=lat;cfg.lon=lon;persist();weather=null;render();if(pane==="details")requestWeather(astro(date,lat,lon,false))};
+window.crescentReset=()=>{cfg.usePrayerLocation=true;cfg.useWeather=true;cfg.monthWeather=true;cfg.monthChoice="sighting";persist();weather=null;render();if(pane==="details"){let c=coords();requestWeather(astro(date,c.lat,c.lon,false))}};
 window.crescentManualApply=()=>{alert(tr("التعديل غير مفعّل في هذه النسخة الأولية","Calendar changes are disabled in this preliminary trial"));return;
  let elem=document.getElementById("crescentManualDate"),d=elem?.value;
  if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d))return;
@@ -279,7 +297,7 @@ const moonRoot=document.querySelector("main");
 function moonShift(x,t="none"){let e=document.getElementById("crescentApp");if(e){e.style.transition=t;e.style.transform="translateX("+x+"px)"}}
 moonRoot.addEventListener("touchstart",e=>{if(page!==5||moonSliding||e.touches.length!==1||!e.target.closest("#crescentApp")||e.target.closest("canvas,input,select,textarea,label,button:not(.crescentCell),a"))return;moonTouch={x:e.touches[0].clientX,y:e.touches[0].clientY,dx:0,axis:null}},{passive:true});
 moonRoot.addEventListener("touchmove",e=>{if(!moonTouch||page!==5)return;if(e.touches.length!==1){moonTouch=null;moonShift(0);return}let dx=e.touches[0].clientX-moonTouch.x,dy=e.touches[0].clientY-moonTouch.y;if(!moonTouch.axis&&Math.max(Math.abs(dx),Math.abs(dy))>10)moonTouch.axis=Math.abs(dx)>Math.abs(dy)*1.3?"x":"y";if(moonTouch.axis==="x"){if(e.cancelable)e.preventDefault();moonTouch.dx=dx;moonShift(dx)}},{passive:false});
-function moonFinish(cancel=false){let t=moonTouch;moonTouch=null;if(!t||t.axis!=="x")return;moonBlock=Date.now()+350;if(cancel||Math.abs(t.dx)<55){moonShift(0,"transform 160ms ease-out");return}moonSliding=true;let sign=Math.sign(t.dx),n=-sign*(prefs.lang==="en"?1:-1),w=moonRoot.clientWidth;moonShift(sign*w,"transform 150ms ease-in");setTimeout(()=>{if(page!==5){moonSliding=false;return}if(pane==="calendar")window.crescentMonth(n);else window.crescentStep(n);moonShift(-sign*w);requestAnimationFrame(()=>requestAnimationFrame(()=>{moonShift(0,"transform 200ms ease-out");setTimeout(()=>{moonSliding=false},210)}))},155)}
+function moonFinish(cancel=false){let t=moonTouch;moonTouch=null;if(!t||t.axis!=="x")return;moonBlock=Date.now()+350;if(cancel||Math.abs(t.dx)<55){moonShift(0,"transform 160ms ease-out");return}moonSliding=true;let sign=Math.sign(t.dx),n=sign*(prefs.lang==="en"?1:-1),w=moonRoot.clientWidth;moonShift(sign*w,"transform 150ms ease-in");setTimeout(()=>{if(page!==5){moonSliding=false;return}if(pane==="calendar")window.crescentMonth(n);else window.crescentStep(n);moonShift(-sign*w);requestAnimationFrame(()=>requestAnimationFrame(()=>{moonShift(0,"transform 200ms ease-out");setTimeout(()=>{moonSliding=false},210)}))},155)}
 moonRoot.addEventListener("touchend",()=>moonFinish(),{passive:true});moonRoot.addEventListener("touchcancel",()=>moonFinish(true),{passive:true});moonRoot.addEventListener("click",e=>{if(Date.now()<moonBlock&&e.target.closest("#crescentApp")){e.preventDefault();e.stopImmediatePropagation()}},true);
 window.moonView=render;
 })();

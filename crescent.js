@@ -1,4 +1,4 @@
-/* Crescent v20.0.1-dev public release. Uses Astronomy Engine (MIT).
+/* Crescent v20.1.2-dev public release. Uses Astronomy Engine (MIT).
    Metrics and scores are heuristic research indicators, not calibrated probabilities.
    Automatic month-start integration is not active; global map is astronomical only. */
 (function(){
@@ -69,7 +69,7 @@ function observation(d,lat,lon,quick=false,solarZone){
  if(!currentMode||d!==lday(Date.now()))return o?{...o,observation:true}:o;
  try{
  let t=Math.floor(Date.now()/60000)*60000,ob=new A.Observer(lat,lon,0),g=geo(t,ob),ill=A.Illumination(A.Body.Moon,new Date(t)),con=A.SearchMoonPhase(0,new Date(t),-35),radius=Math.asin(MOON_KM/(g.m.dist*A.KM_PER_AU))/RAD,width=radius*120*ill.phase_fraction,alt=g.mh.altitude,age=con?(t-con.date.getTime())/3600000:null;
- let widthS=interpolate(width,[[0,0],[.0999,.9],[.1,1],[.137,20],[.17,35],[.2,50],[.33,75],[.5,90],[.8,100]]),altS=interpolate(alt,[[0,0],[3,19],[5,20],[7,35],[9,50],[12,75],[15,90],[20,100]]),ageS=interpolate(age,[[0,0],[15,1],[18,20],[21,35],[24,50],[30,75],[36,90],[48,100]]),arcvS=interpolate(g.arcv,[[0,0],[4,1],[6,20],[8,35],[10,50],[12,75],[15,90],[20,100]]);
+ let widthS=interpolate(width,[[0,0],[.0999,.9],[.1,1],[.137,20],[.17,35],[.2,50],[.33,75],[.5,90],[.8,100]]),altS=interpolate(alt,[[0,0],[3,19],[5,49],[7,89],[15,100]]),ageS=interpolate(age,[[0,0],[15,1],[18,20],[21,35],[24,50],[30,75],[36,90],[48,100]]),arcvS=interpolate(g.arcv,[[0,0],[4,1],[6,20],[8,35],[10,50],[12,75],[15,90],[20,100]]);
  let below=alt+radius<=0, f=below||g.elong<7?0:Math.min(widthS,altS,g.sh.altitude>0?interpolate(width,[[0,0],[.5,1],[3,35],[15,75],[30,100]]):100);
  return {...o,d,lat,lon,best:t,optimal:o?.best,conjunction:con?.date.getTime()??null,age,width,illumination:ill.phase_fraction*100,phase:A.MoonPhase(new Date(t)),g,horizon:g,alt,astro:f,below,current:true,parts:{...o?.parts,age:ageS,width:widthS,arcv:arcvS,alt:altS},limits:o?.limits||{}};
  }catch(e){return null}

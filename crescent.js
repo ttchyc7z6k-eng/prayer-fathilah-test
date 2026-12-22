@@ -284,10 +284,10 @@ function render(){
  $('feature').innerHTML=head+'</section>';document.querySelectorAll(".crescentAccordion").forEach((e,j)=>{if(opened[j])e.open=true});if(opened.length)$("pageScroll").scrollTop=beforeScroll;let monthNote=document.getElementById("crescentMonthWeatherNote");if(monthNote){let det=monthNote.closest("details");det.addEventListener("toggle",()=>{if(det.open)updateMonthWeather(true)});if(det.open)updateMonthWeather(true)}let mp=document.getElementById("crescentWorld");if(mp){let det=mp.closest("details");det.addEventListener("toggle",()=>{if(det.open)window.crescentMap(null)})}
 }
 function showDay(d){detailKey=null;currentMode=d===lday(Date.now());date=d;pane="details";weather=null;render();let c=coords(),o=observation(date,c.lat,c.lon,false);if(o)requestWeather(o)}
-window.crescentLocationPicker=()=>{let a=document.querySelectorAll(".crescentAccordion");if(a[6]){a[6].open=true;a[6].scrollIntoView({block:"start"})}};
+window.crescentLocationPicker=()=>{let a=document.querySelectorAll(".crescentAccordion");if(a[6]){a[6].open=true;revealFold(a[6])}};
 window.crescentOpenDay=showDay;
 window.crescentToday=()=>{showDay(lday(Date.now()))};
-window.crescentCalendar=()=>{detailKey=null;pane="calendar";render();$("pageScroll").scrollTop=0};
+window.crescentCalendar=()=>{detailKey=null;pane="calendar";clearFoldSpace();render();$("pageScroll").scrollTop=0};
 window.crescentMonth=n=>{let m=monthStart(date),v=n>0?civil(m)+daysInMonth(m)*DAY:civil(m)-DAY;date=monthStart(iso(v));weather=null;pane="calendar";render()};
 window.crescentStep=n=>{date=iso(civil(date)+n*DAY);currentMode=date===lday(Date.now());weather=null;render();let c=coords(),o=observation(date,c.lat,c.lon,false);if(o)requestWeather(o)};
 window.crescentExplain=key=>{if(key){returnScroll=$("pageScroll").scrollTop;detailKey=key;render();document.getElementById("crescent-metric-"+key)?.scrollIntoView({block:"start",behavior:"instant"})}else{detailKey=null;render();let a=document.querySelectorAll(".crescentAccordion");if(a[2])a[2].open=true;$("pageScroll").scrollTop=returnScroll}};

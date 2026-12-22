@@ -294,7 +294,12 @@ function render(){
 function showDay(d){detailKey=null;currentMode=d===lday(Date.now());date=d;pane="details";weather=null;render();let c=coords(),o=observation(date,c.lat,c.lon,false);if(o)requestWeather(o)}
 window.crescentLocationPicker=()=>{let a=document.querySelectorAll(".crescentAccordion");if(a[6]){a[6].open=true;revealFold(a[6])}};
 window.crescentOpenDay=showDay;
-window.crescentToday=()=>{showDay(lday(Date.now()))};
+window.crescentToday=()=>{
+ date=lday(Date.now());
+ weather=null;
+ window.crescentCalendar();
+ document.querySelector("#crescentApp .crescentToday")?.scrollIntoView({block:"nearest",inline:"nearest"});
+};
 window.crescentCalendar=()=>{detailKey=null;pane="calendar";clearFoldSpace();render();$("pageScroll").scrollTop=0};
 window.crescentMonth=n=>{let m=monthStart(date),v=n>0?civil(m)+daysInMonth(m)*DAY:civil(m)-DAY;date=monthStart(iso(v));weather=null;pane="calendar";render()};
 window.crescentStep=n=>{date=iso(civil(date)+n*DAY);currentMode=date===lday(Date.now());weather=null;render();let c=coords(),o=observation(date,c.lat,c.lon,false);if(o)requestWeather(o)};

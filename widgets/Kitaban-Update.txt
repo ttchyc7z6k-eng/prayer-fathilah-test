@@ -1,0 +1,73 @@
+// Kitaban • run in Scriptable. Only the two widget files are managed.
+const names = ["Kitaban-Prayers.js","Kitaban-Moon.js"]
+const url = "https://ttchyc7z6k-eng.github.io/prayer-fathilah-test/widgets/release.json"
+async function update(){
+  if (!config.runsInApp) throw Error("Open Scriptable and run Kitaban-Update.")
+  const req = new Request(url+"?check="+Date.now())
+  req.timeoutInterval = 25
+  const pack = await req.loadJSON()
+  if(req.response.statusCode!==200 || pack.format!=="kitaban-widgets-1" || !pack.files) throw Error("Invalid download. No changes made.")
+  for (const name of names){
+    const code = pack.files[name]
+    if(typeof code!=="string" || !code.includes("Script.setWidget(w)") || !code.trim().endsWith("Script.complete();") || code.length<4000 || code.length>2000000) throw Error("Incomplete release. No changes made.")
+  }
+  const local = FileManager.local()
+  let fm=local
+  try {
+    const cloud=FileManager.iCloud()
+    const exists=(f,n)=>f.fileExists(f.joinPath(f.documentsDirectory(),n))
+    const inCloud=names.some(n=>exists(cloud,n))
+    const inLocal=names.some(n=>exists(local,n))
+    if(inCloud || (!inLocal && exists(cloud,Script.name()+".js"))) fm=cloud
+  } catch(e) {
+    if (!names.some(n=>local.fileExists(local.joinPath(local.documentsDirectory(),n)))) throw Error("Open the updater from your Scriptable folder and check iCloud Drive.")
+  }
+  const root=fm.documentsDirectory(), changed=[]
+  for (const name of names){
+    const path=fm.joinPath(root,name)
+    let old=null
+    if(fm.fileExists(path)){
+      if(fm!==local)await fm.downloadFileFromiCloud(path)
+      old=fm.readString(path)
+      if(typeof old!=="string")throw Error("Could not read "+name)
+      if(old.trim()===pack.files[name].trim() || old.trim().endsWith("\n"+pack.files[name].trim()))continue
+    }
+    changed.push({name,path,old})
+  }
+  if(!changed.length)return "Both widgets are up to date.\nRelease "+pack.version
+  const folder=fm.joinPath(root,"Kitaban Backups/"+Date.now())
+  const hasOld=changed.some(x=>x.old!==null)
+  if(hasOld){
+    fm.createDirectory(folder,true)
+    for(const x of changed){
+      if(x.old===null)continue
+      const backup=fm.joinPath(folder,x.name+".bak")
+      fm.writeString(backup,x.old)
+      if(fm.readString(backup)!==x.old)throw Error("Backup failed. No changes made.")
+    }
+  }
+  const started=[]
+  try {
+    for(const x of changed){
+      started.push(x)
+      fm.writeString(x.path,pack.files[x.name])
+      if(fm.readString(x.path)!==pack.files[x.name])throw Error("Write failed.")
+    }
+  }catch(e){
+    let failed=false
+    for(const x of started.reverse()){
+      try{
+        if(x.old!==null)fm.writeString(x.path,x.old)
+        else if(fm.fileExists(x.path))fm.remove(x.path)
+      }catch(_){failed=true}
+    }
+    throw Error(failed?"Restore failed. Check Kitaban Backups.":"Update failed. Changes rolled back.")
+  }
+  return "Release "+pack.version+" installed.\n"+changed.map(x=>x.name).join("\n")+(hasOld?"\nPrevious files saved in Kitaban Backups.":"")
+}
+const notice=new Alert()
+notice.title="Kitaban Widgets"
+try {notice.message=await update()}catch(e){notice.message=String(e.message||e)}
+notice.addAction("OK")
+await notice.presentAlert()
+Script.complete()

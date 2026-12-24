@@ -11,30 +11,20 @@ async function update(){
     const code = pack.files[name]
     if(typeof code!=="string" || !code.includes("Script.setWidget(w)") || !code.trim().endsWith("Script.complete();") || code.length<4000 || code.length>2000000) throw Error("Incomplete release. No changes made.")
   }
-  const local = FileManager.local()
-  let fm=local
-  try {
-    const cloud=FileManager.iCloud()
-    const exists=(f,n)=>f.fileExists(f.joinPath(f.documentsDirectory(),n))
-    const inCloud=names.some(n=>exists(cloud,n))
-    const inLocal=names.some(n=>exists(local,n))
-    if(inCloud || (!inLocal && exists(cloud,Script.name()+".js"))) fm=cloud
-  } catch(e) {
-    if (!names.some(n=>local.fileExists(local.joinPath(local.documentsDirectory(),n)))) throw Error("Open the updater from your Scriptable folder and check iCloud Drive.")
-  }
+  const fm=FileManager.iCloud()
   const root=fm.documentsDirectory(), changed=[]
   for (const name of names){
     const path=fm.joinPath(root,name)
     let old=null
     if(fm.fileExists(path)){
-      if(fm!==local)await fm.downloadFileFromiCloud(path)
+      await fm.downloadFileFromiCloud(path)
       old=fm.readString(path)
       if(typeof old!=="string")throw Error("Could not read "+name)
       if(old.trim()===pack.files[name].trim() || old.trim().endsWith("\n"+pack.files[name].trim()))continue
     }
     changed.push({name,path,old})
   }
-  if(!changed.length)return "Both widgets are up to date.\nRelease "+pack.version
+  if(!changed.length)return "Both files verified in iCloud Drive / Scriptable.\nRelease "+pack.version
   const folder=fm.joinPath(root,"Kitaban Backups/"+Date.now())
   const hasOld=changed.some(x=>x.old!==null)
   if(hasOld){
@@ -63,7 +53,7 @@ async function update(){
     }
     throw Error(failed?"Restore failed. Check Kitaban Backups.":"Update failed. Changes rolled back.")
   }
-  return "Release "+pack.version+" installed.\n"+changed.map(x=>x.name).join("\n")+(hasOld?"\nPrevious files saved in Kitaban Backups.":"")
+  return "Release "+pack.version+" verified in iCloud Drive / Scriptable.\n"+names.join("\n")+(hasOld?"\nPrevious files saved in Kitaban Backups.":"")
 }
 const notice=new Alert()
 notice.title="Kitaban Widgets"

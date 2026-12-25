@@ -1,4 +1,4 @@
-const RELEASE='22.1.7';
+const RELEASE='22.1.8';
 const base=new URL(self.registration.scope),legacy=!base.pathname.endsWith('/official/');
 const source=legacy?'./official/index.html':'./index.html';
 const prefix=legacy?'prayer-':'kitaban-official-';

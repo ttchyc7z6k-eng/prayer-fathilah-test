@@ -4,15 +4,12 @@
 #methodChoice span:first-child{flex:1;text-align:center}
 #methodFold>summary{width:58%;min-height:52px;align-content:center}
 #methodFold>summary:after{content:'';display:block;clear:both}
-#methodDialog{background:#19383e;color:#f5faf9;max-height:82dvh;overflow:auto;padding:16px;width:min(92%,485px);border:1px solid #759497;border-radius:18px}
-#methodDialog::backdrop{background:#061b21ba}
-#methodDialog .pickHead,#methodDialog .pickRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#methodDialog .pickHead{color:#efdaaa;font-size:19px}
-#methodDialog .pickHead button{width:39px;height:39px;padding:0;font-size:22px}
-#methodDialog p{font-size:14px;color:#bfd1d2}
-#methodDialog .pickRow{font-size:16px;width:100%;min-height:46px;border:0;background:transparent;border-radius:0;border-top:1px solid #ffffff26;padding:8px 3px;text-align:start;color:white}
-#methodDialog .pickRow[aria-pressed=true]{color:#efdaaa}
-.methodBox{scroll-margin-top:12px}
+.methodBox{scroll-margin-top:12px} .pickLine{position:relative}
+.methodBox:has(#methodDialog:not([hidden])){overflow:visible;position:relative;z-index:5}
+#methodChoice[aria-expanded=true] span:last-child{transform:rotate(180deg)}
+#methodDialog{position:absolute;top:calc(100% + 5px);inset-inline-start:0;width:100%;z-index:9;box-sizing:border-box;max-height:46vh;max-height:min(46dvh,470px);overflow:auto;overscroll-behavior:contain;background:#19383e;color:white;border:1px solid #ac996f;border-radius:12px;box-shadow:0 8px 22px #00151dcc}
+#methodDialog .pickRow{display:flex;align-items:center;justify-content:space-between;gap:6px;line-height:1.45;font-size:15px;width:100%;min-height:44px;border:0;background:transparent;border-radius:0;border-bottom:1px solid #ffffff22;padding:9px 12px;text-align:start;color:white;white-space:normal}
+#methodDialog .pickRow:is([aria-pressed=true],:focus-visible,:hover){color:#efdaaa;background:#294950}
 @container(max-width:540px){#methodChoice{position:static;width:100%;margin:6px auto 0}#methodFold>summary{width:100%;min-height:0}.methodBox #methodFold{margin:0} }
 @container(min-width:541px){#methodChoice{position:static;float:inline-end;margin-inline-start:8px;margin-bottom:4px}#methodContent{clear:both}}
 
@@ -1326,16 +1323,36 @@ function unifiedInfo(){
 }
 function openComparison(){const d=$('compareF'); d.open=true;requestAnimationFrame(()=>d.scrollIntoView({block:'start'}))}
 
+function hideMethods(){
+ const menu=$('methodDialog');if(!menu||menu.hidden)return;
+ menu.hidden=true;$('methodChoice').setAttribute('aria-expanded','false');
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.pickLine'))hideMethods()},true);
+document.addEventListener('focusin',e=>{if(!e.target.closest('.pickLine'))hideMethods()});
+document.addEventListener('keydown',e=>{
+ const menu=$('methodDialog');if(!menu||menu.hidden)return;
+ if(e.key==='Escape'){hideMethods();$('methodChoice').focus();return}
+ if(['ArrowUp','ArrowDown'].includes(e.key)){
+ e.preventDefault();const rows=[...menu.children],n=rows.indexOf(document.activeElement);
+ rows[n<0?0:(n+rows.length+(e.key==='ArrowDown'?1:-1))%rows.length].focus();
+ }
+});
 function showMethods(){
- const dialog=$('methodDialog'),value=$('methodChoice').dataset.id||prefs.fiqh;
- dialog.innerHTML='<div class="pickHead"><strong id="methodTitle">'+words('اختيار المرجع للعرض','Preview a calculation')+'</strong><button onclick="this.closest(&quot;dialog&quot;).close()" aria-label="Close">×</button></div><p>'+words('يغيّر هذا الاختيار الرسوم في هذه الطيّة فقط.','Only the diagrams in this section change.')+'</p>'+Object.entries(fiqhProfiles).map(([id,g])=>'<button class="pickRow" aria-pressed="'+(id===value)+'" data-key="'+id+'" onclick="previewMethod(this.dataset.key)"><span>'+fiqhName(g)+'</span><b>'+(id===value?'✓':'')+'</b></button>').join('');
- dialog.showModal();
+ const dialog=$('methodDialog'),pick=$('methodChoice'),value=pick.dataset.id||prefs.fiqh;
+ if(!dialog.hidden)return hideMethods();
+ dialog.innerHTML=Object.entries(fiqhProfiles).map(([id,g])=>'<button class="pickRow" aria-pressed="'+(id===value)+'" data-key="'+id+'" onclick="previewMethod(this.dataset.key)"><span>'+fiqhName(g)+'</span><b>'+(id===value?'✓':'')+'</b></button>').join('');
+ dialog.hidden=false;pick.setAttribute('aria-expanded','true');
+ const sc=$('pageScroll'),gap=dialog.getBoundingClientRect().bottom-sc.getBoundingClientRect().bottom+12;
+ if(gap>0)sc.scrollTop+=Math.min(gap,Math.max(0,pick.getBoundingClientRect().top-sc.getBoundingClientRect().top-8));
+ const selected=dialog.querySelector('[aria-pressed=true]');
+ dialog.scrollTop=selected?selected.offsetTop-(dialog.clientHeight-selected.offsetHeight)/2:0;
+
 }
 function previewMethod(id){
  const fold=$('methodFold'),pick=$('methodChoice');
  $('methodContent').innerHTML=aboutView(id);
  pick.dataset.id=id;pick.firstElementChild.textContent=fiqhName(getFiqh(id));
- $('methodDialog').close();fold.open=true;
+ hideMethods();pick.focus({preventScroll:true});fold.open=true;
  requestAnimationFrame(()=>pick.closest(".methodBox").scrollIntoView({block:'start',behavior:'instant'}))
 }
 function aboutView(previewId=null){const en=prefs.lang==='en',t=(a,b)=>en?b:a,X=x=>en?x:360-x;const txt=(x,y,l,c='currentColor',size=12)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}" fill="${c}">${l}</text>`;const line=(x,y,x2,y2,c='currentColor',dash='',w=1)=>`<path d="M${x} ${y}L${x2} ${y2}" stroke="${c}" stroke-width="${w}" ${dash?'stroke-dasharray="'+dash+'"':''} fill="none"/>`;const sun=(x,y,r=8)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#e9bb68"/>`;const svg=(h,body)=>`<svg viewBox="0 0 360 ${h}" role="img">${body}</svg>`;const horizon=morning=>{let points=morning?[[50,155,'−18°',t('الفجر الصادق','True dawn')],[180,105,'−6.1°',t('نهاية الفضيلة','Fathilah ends')],[310,77,'−0.833°',t('الشروق','Sunrise')]]:[[40,77,'',t('الغروب','Sunset')],[310,125,'−15°',t('زوال الشفق','Twilight ends')]];return svg(morning?210:185,`<defs><linearGradient id="aboutSky${morning}" x1="${en?0:1}" x2="${en?1:0}" y1="0" y2="0"><stop stop-color="${morning?'#182c50':'#ed9b77'}"/><stop offset=".5" stop-color="${morning?'#718cae':'#ac607c'}"/><stop offset="1" stop-color="${morning?'#e4c9a5':'#202e58'}"/></linearGradient></defs><rect x="10" y="8" width="340" height="62" rx="7" fill="url(#aboutSky${morning})"/>${txt(180,45,morning?t('الأفق الشرقي','Eastern horizon'):t('الشفق الأحمر','Red twilight'),'white',14)}${line(10,70,350,70)}${points.slice(1).map((p,i)=>line(X(points[i][0]),points[i][1],X(p[0]),p[1],'#b8cbd0','4 4')).join('')}${points.map(([x,y,v,l])=>sun(X(x),y)+txt(X(x),y+22,v,'#e9bb68',13)+txt(X(x),y+(v?39:23),l)).join('')}`)};const chosen=previewId||prefs.fiqh,g=getFiqh(chosen),a=schedule(date.value||local(new Date()),chosen),method=g.shadow==='east'?t('امتداد الظل نحو المشرق لجدار ممتد شمالاً وجنوباً.','Eastward shadow of a north–south wall.'):t('زيادة طول ظل الشاخص على ظل الزوال.','Increase in the object’s shadow length above its noon shadow.');
@@ -1345,7 +1362,7 @@ function aboutView(previewId=null){const en=prefs.lang==='en',t=(a,b)=>en?b:a,X=
  const nightGraphic=`${scale([[0,t('الغروب','Sunset')],[1/3,'⅓'],[1/2,'½'],[2/3,'⅔'],[1,nightEndLabel]])}${lineBar(t('فضيلة العشاء','Isha Fathilah'),part(a.rows[4][1]),1/3,1,'#a6b5ff',t(g.isha==='maghrib'?'المغرب–الثلث':'الشفق–الثلث',g.isha==='maghrib'?'Maghrib–⅓':'Twilight–⅓'))}${lineBar(t('صلاة الليل','Night prayer'),g.np,part(a.n.f),1,'#a6c8b6',g.np===2/3?t('الثلث الأخير–الفجر','Last third–dawn'):t('النصف–الفجر','Midpoint–dawn'))}<p>${t('منتصف الليل الشرعي: نصف المدة بين الغروب و','Religious midnight: halfway from sunset to ')}${nightEndLabel}.</p>`;
  const methodBody=`<div class="calcIllustration"><h3 style="color:var(--ink0)">${t('صلاة الفجر','Fajr')}</h3>${horizon(true)}<p>${t('الفجر الصادق 18°، احتياط 15 دقيقة، نهاية الفضيلة 6.1° تحت الأفق.','True dawn 18°, 15-minute precaution, Fathilah ends at 6.1° below the horizon.')}</p></div><div class="calcIllustration"><h3>${t('الظهر والعصر','Dhuhr & Asr')}</h3><p>${method}</p>${scale([[0,'0'],[1/2,'7/7'],[1,'14/7']])}${lineBar(t('فضيلة الظهر','Dhuhr Fathilah'),0,g.d,14,'#f3d36a',fiqhRange('0',g.d+'/7'))}${lineBar(t('فضيلة العصر','Asr Fathilah'),g.a,g.b,14,'#f5a65b',fiqhRange(g.a?g.a+'/7':'0',g.b+'/7'))}</div><div class="calcIllustration"><h3 style="color:var(--ink3)">${t('المغرب والعشاء','Maghrib & Isha')}</h3>${horizon(false)}<p>${t('المغرب: 15 دقيقة بعد الغروب؛ زوال الشفق: انخفاض الشمس 15° تحت الأفق.','Maghrib: 15 minutes after sunset; twilight end: 15° below the horizon.')}</p></div><div class="calcIllustration"><h3>${t('حساب أجزاء الليل','Parts of the night')}</h3>${nightGraphic}</div>`;
  if(previewId)return methodBody;
- $('feature').innerHTML=`<div class="aboutPage" dir="${en?'ltr':'rtl'}"><div class="panel credit"><h2>${t('كتابًا موقوتا','Kitaban Mawquta')}</h2><p>${t('عن التطبيق','About the App')}</p><p>${t('إعداد وتطوير','Prepared and Developed by')}<br><strong>${t('م. يوسف العبدالمحسن','Eng. Yousef Alabdulmohsen')}</strong></p></div>${shakhisImage(en)}<details class="panel calcDiagrams" id="compareF"><summary>مقارنة أوقات الفضيلة بين المراجع</summary><div id="comparisonMount"></div></details><section class="panel methodBox"><div class="pickLine"><button type="button" id="methodChoice" aria-haspopup="dialog" onclick="showMethods()"><span>${fiqhName(getFiqh())}</span> <span aria-hidden="true">⌄</span></button><span class="viewNote">${t("للعرض فقط","View only")}</span></div><details id="methodFold" class="calcDiagrams"><summary>${t('حساب مواقيت الصلاة وفضائلها','Prayer & Fathilah diagrams')}</summary><div id="methodContent">${methodBody}</div></details></section><dialog id="methodDialog" aria-labelledby="methodTitle"></dialog><div class="panel"><h3>${t('نية ما في الذمة','Intention of the prayer owed')}</h3><p>${t('يقصد المصلي الصلاة الواجبة في ذمته قربةً إلى الله تعالى دون تعيين كونها أداءً أو قضاءً. ولا يشترط التلفظ بالنية.','The worshipper intends the obligatory prayer owed, seeking closeness to Allah, without specifying Ada’ or Qada’. The intention need not be spoken.')}</p><p>${t('نية الصلاة لمتعمد التأخير بحسب المجموعة المختارة:','Prayer intention for deliberate delay, for the selected group:') }</p><p>${t('الظهران بين الغروب والمغرب الشرعي: ','Dhuhr and Asr between sunset and Maghrib: ')}<strong>${intentionLabel(g.dayLate)}</strong></p><p>${t('العشاءان بين منتصف الليل الشرعي والفجر الصادق: ','Maghrib and Isha from Islamic midnight to true dawn: ')}<strong>${intentionLabel(g.nightLate)}</strong></p></div><div class="panel" id="aboutFast"><h3>${t('صيام الدهر','Dahr fasting')}</h3>${fastExplanation()}</div><p style="text-align:center"><a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:var(--gold)">${t('بيانات الطقس من Open-Meteo','Weather data by Open-Meteo')}</a></p><div id="sourceNotice" class="panel"><h3>${t('تنويه','Notice')}</h3><p>${t('استند إعداد التطبيق إلى النصوص الفقهية للمراجع الواردة في المجموعات الحسابية، دون مراجعة مكاتبهم. حسابات الويدجت ثابتة وفق فتاوى السيد السيستاني.','The app uses the juristic texts of the calculation groups; their offices have not been consulted. Widgets retain the Al-Sistani calculation.')}</p><p style="text-align:center">v22.1.5</p></div></div>`; buildComparison(); }
+ $('feature').innerHTML=`<div class="aboutPage" dir="${en?'ltr':'rtl'}"><div class="panel credit"><h2>${t('كتابًا موقوتا','Kitaban Mawquta')}</h2><p>${t('عن التطبيق','About the App')}</p><p>${t('إعداد وتطوير','Prepared and Developed by')}<br><strong>${t('م. يوسف العبدالمحسن','Eng. Yousef Alabdulmohsen')}</strong></p></div>${shakhisImage(en)}<details class="panel calcDiagrams" id="compareF"><summary>مقارنة أوقات الفضيلة بين المراجع</summary><div id="comparisonMount"></div></details><section class="panel methodBox"><div class="pickLine"><button type="button" id="methodChoice" aria-controls="methodDialog" aria-expanded="false" onclick="showMethods()"><span>${fiqhName(getFiqh())}</span> <span aria-hidden="true">⌄</span></button><span class="viewNote">${t("للعرض فقط","View only")}</span><div id="methodDialog" hidden role="group" aria-label="${t('اختيار المرجع للعرض','Preview a calculation')}"></div></div><details id="methodFold" class="calcDiagrams"><summary>${t('حساب مواقيت الصلاة وفضائلها','Prayer & Fathilah diagrams')}</summary><div id="methodContent">${methodBody}</div></details></section><div class="panel"><h3>${t('نية ما في الذمة','Intention of the prayer owed')}</h3><p>${t('يقصد المصلي الصلاة الواجبة في ذمته قربةً إلى الله تعالى دون تعيين كونها أداءً أو قضاءً. ولا يشترط التلفظ بالنية.','The worshipper intends the obligatory prayer owed, seeking closeness to Allah, without specifying Ada’ or Qada’. The intention need not be spoken.')}</p><p>${t('نية الصلاة لمتعمد التأخير بحسب المجموعة المختارة:','Prayer intention for deliberate delay, for the selected group:') }</p><p>${t('الظهران بين الغروب والمغرب الشرعي: ','Dhuhr and Asr between sunset and Maghrib: ')}<strong>${intentionLabel(g.dayLate)}</strong></p><p>${t('العشاءان بين منتصف الليل الشرعي والفجر الصادق: ','Maghrib and Isha from Islamic midnight to true dawn: ')}<strong>${intentionLabel(g.nightLate)}</strong></p></div><div class="panel" id="aboutFast"><h3>${t('صيام الدهر','Dahr fasting')}</h3>${fastExplanation()}</div><p style="text-align:center"><a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:var(--gold)">${t('بيانات الطقس من Open-Meteo','Weather data by Open-Meteo')}</a></p><div id="sourceNotice" class="panel"><h3>${t('تنويه','Notice')}</h3><p>${t('استند إعداد التطبيق إلى النصوص الفقهية للمراجع الواردة في المجموعات الحسابية، دون مراجعة مكاتبهم. حسابات الويدجت ثابتة وفق فتاوى السيد السيستاني.','The app uses the juristic texts of the calculation groups; their offices have not been consulted. Widgets retain the Al-Sistani calculation.')}</p><p style="text-align:center">v22.1.5</p></div></div>`; buildComparison(); }
 
 let fiqhOpen=false;
 function openFiqhSettings(){

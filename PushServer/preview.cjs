@@ -6,6 +6,18 @@ const {makeService}=require('./server.cjs'),webpush=require('web-push');
 const {KITABAN_APP_ORIGIN,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY,VAPID_SUBJECT,PREVIEW_ACCESS_CODE}=process.env;
 if(!KITABAN_APP_ORIGIN||!VAPID_PUBLIC_KEY||!VAPID_PRIVATE_KEY||!VAPID_SUBJECT||!/^\d{8}$/.test(PREVIEW_ACCESS_CODE||''))throw Error('Missing preview configuration');
 const origin=KITABAN_APP_ORIGIN;
+// The persistent mount is created at runtime and may be owned by root.
+// Prepare the private database directory, then drop privileges permanently.
+if(process.getuid&&process.getuid()===0){
+ const data=path.dirname(process.env.KITABAN_DB||'/data/kitaban.sqlite');
+ fs.mkdirSync(data,{recursive:true,mode:0o700});
+ fs.chownSync(data,1000,1000);fs.chmodSync(data,0o700);
+ for(const name of ['kitaban.sqlite','kitaban.sqlite-shm','kitaban.sqlite-wal']){
+  const p=path.join(data,name);if(fs.existsSync(p)){fs.chownSync(p,1000,1000);fs.chmodSync(p,0o600)}
+ }
+ process.setgroups([]);process.setgid(1000);process.setuid(1000);
+}
+process.umask(0o077);
 webpush.setVapidDetails(VAPID_SUBJECT,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY);
 const svc=makeService({dbPath:process.env.KITABAN_DB||'/data/kitaban.sqlite',origin,publicKey:VAPID_PUBLIC_KEY,send:(...args)=>webpush.sendNotification(...args),maxDevices:3});
 const api=svc.server.listeners('request')[0];svc.server.removeListener('request',api);

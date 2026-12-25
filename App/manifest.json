@@ -1,6 +1,6 @@
 {
-  "name": "كتابًا موقوتا",
-  "short_name": "كتابًا موقوتا",
+  "name": "كتابًا موقوتا — تجريبي",
+  "short_name": "Kitaban Test",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./index.html",

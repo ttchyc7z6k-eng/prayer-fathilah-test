@@ -79,7 +79,7 @@ function observation(d,lat,lon,quick=false,solarZone){
  }catch(e){return null}
 }
 function coords(){return {lat:prefs.lat,lon:prefs.lon}}
-function persist(){localStorage.setItem("crescentSettings",JSON.stringify(cfg))}
+function persist(){localStorage.setItem("crescentSettings",JSON.stringify(cfg));window.kitabanPush?.queueSync()}
 function savedMonth(d){return fastDate(civil(d)+offsetOn(civil(d))*DAY)}
 function monthStart(d){let v=civil(d),month=savedMonth(d).m;for(let j=0;j<32&&savedMonth(iso(v-DAY)).m===month;j++)v-=DAY;return iso(v)}
 function daysInMonth(d){let day=civil(monthStart(d)),month=savedMonth(d).m,count=0;while(count<32&&savedMonth(iso(day+count*DAY)).m===month)count++;return count}

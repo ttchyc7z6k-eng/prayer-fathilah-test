@@ -1,0 +1,19 @@
+const C='prayer-v0211-33';self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./index.html','./push-config.js','./push.js','./widgets/','./widgets/qr.svg','./widgets/Kitaban-Update.txt','./crescent.js?v=21.1.33','./vendor/astronomy.js','./vendor/world-map.json','./manifest.json','./icon.png','./icon-192.png','./apple-touch-icon.png','./rosette.webp','./audio/a1.mp3','./audio/a2.mp3','./audio/a3.mp3','./audio/t1.mp3','./audio/t2.mp3','./audio/t3.mp3'].map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('prayer-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;e.respondWith((async()=>{if(e.request.mode==='navigate'){try{const live=await fetch(e.request,{cache:'reload'});if(live.ok)return live}catch(err){}}const r=e.request.mode==='navigate'?await caches.open(C).then(c=>c.match(new URL(e.request.url).pathname.endsWith('/widgets/')?'./widgets/':'./index.html')):await caches.match(e.request);if(!r)return fetch(e.request);const range=e.request.headers.get('range');if(!range||!new URL(e.request.url).pathname.endsWith('.mp3'))return r;const data=await r.arrayBuffer(),n=data.byteLength,m=/^bytes=(\d*)-(\d*)$/.exec(range);if(!m||(!m[1]&&!m[2]))return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+n}});const start=m[1]?Number(m[1]):Math.max(0,n-Number(m[2])),end=m[1]&&m[2]?Math.min(n-1,Number(m[2])):n-1;if(start>=n||end<start)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+n}});return new Response(data.slice(start,end+1),{status:206,headers:{'Content-Type':'audio/mpeg','Content-Range':`bytes ${start}-${end}/${n}`,'Content-Length':String(end-start+1),'Accept-Ranges':'bytes'}})})())});
+self.addEventListener('message',e=>{if(e.data?.type==='SKIP_WAITING')self.skipWaiting()});
+
+// Web Push must show a visible notification on every delivery (including iOS).
+self.addEventListener('push',e=>e.waitUntil((async()=>{
+ let p={};try{p=e.data?.json()||{}}catch{}
+ const title=typeof p.title==='string'?p.title.slice(0,140):'كتابًا موقوتا';
+ const body=typeof p.body==='string'?p.body.slice(0,600):'';
+ const view=p.view==='moon'?'moon':'home';
+ const source=typeof p.source==='string'&&/^https:\/\/arabic\.nojumi\.org\/news\/\d{1,8}$/.test(p.source)?p.source:null;
+ await self.registration.showNotification(title,{body,icon:'./icon-192.png',tag:typeof p.id==='string'?p.id.slice(0,120):'kitaban',data:{view,source},renotify:false});
+})()));
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil((async()=>{
+ const source=e.notification.data?.source;if(typeof source==='string'&&/^https:\/\/arabic\.nojumi\.org\/news\/\d{1,8}$/.test(source))return self.clients.openWindow(source);
+ const target=new URL('./?view='+(e.notification.data?.view==='moon'?'moon':'home'),self.registration.scope).href;
+ const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+ for(const client of windows){if(client.url.startsWith(self.registration.scope)){try{await client.navigate(target);return await client.focus()}catch{}}}
+ return self.clients.openWindow(target);
+})())});

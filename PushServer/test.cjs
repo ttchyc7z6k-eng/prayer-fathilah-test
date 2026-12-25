@@ -152,3 +152,18 @@ test('official-month announcement scheduler sends once to opting-in users only, 
   await s.scheduleOffice();assert.equal(pack.length,1);assert.match(pack[0].id,/^office:/);now+=600001;await s.scheduleOffice();assert.equal(pack.length,1);
  }finally{s.server.close();s.db.close()}
 });
+
+test('preview deferred test is queued, dispatched without a client, and cancelled on unsubscribe', async()=>{
+ let payloads=[],clock=Date.now();
+ const s=makeService({dbPath:':memory:',origin:'https://example.com',publicKey:'fake-key',now:()=>clock,previewDelayMs:60,log:()=>{},send:async(_,body)=>payloads.push(JSON.parse(body))});
+ await new Promise(r=>s.server.listen(0,'127.0.0.1',r));
+ const root='http://127.0.0.1:'+s.server.address().port,token='c'.repeat(64);
+ const call=(path,method,data)=>fetch(root+path,{method,headers:{Origin:'https://example.com',Authorization:'Bearer '+token,'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});
+ try{
+  assert.equal((await call('/v1/device','PUT',{subscription:sub(),prefs})).status,200);
+  let r=await call('/v1/test?delay=30','POST');assert.equal(r.status,202);assert.equal((await r.json()).queued,true);assert.equal(payloads.length,0);
+  await new Promise(r=>setTimeout(r,110));assert.equal(payloads.length,1);assert.match(payloads[0].body,/30/);
+  clock+=61000;assert.equal((await call('/v1/test?delay=30','POST')).status,202);assert.equal((await call('/v1/device','DELETE')).status,200);
+  await new Promise(r=>setTimeout(r,110));assert.equal(payloads.length,1);
+ }finally{s.server.close();s.db.close()}
+});

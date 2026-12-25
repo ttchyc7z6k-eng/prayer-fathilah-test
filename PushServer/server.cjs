@@ -38,7 +38,7 @@ function readBody(req){
   req.on('end',()=>{try{resolve(JSON.parse(Buffer.concat(chunks).toString()))}catch{reject(bad('Invalid JSON'))}});req.on('error',reject);
  });
 }
-function makeService({dbPath='kitaban.sqlite',origin,publicKey,send,now=Date.now,log=console.error,maxDevices=10000,officeProvider=checkOffice}){
+function makeService({dbPath='kitaban.sqlite',origin,publicKey,send,now=Date.now,log=console.error,maxDevices=10000,officeProvider=checkOffice,previewDelayMs=0}){
  if(!origin||!publicKey||typeof send!=='function')throw Error('Missing service configuration');
  const db=new DatabaseSync(dbPath);
  db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
@@ -141,8 +141,15 @@ function makeService({dbPath='kitaban.sqlite',origin,publicKey,send,now=Date.now
    if(path==='/v1/test'&&req.method==='POST'){
     const row=get.get(id),t=now();if(!row)throw bad('Not subscribed',404);
     if(!lastTest.run(t,id,t-60000).changes)throw bad('Try again in one minute',429);
-    const ar=JSON.parse(row.prefs).lang==='ar';
-    const result=await deliver(row,{id:'test-'+t,title:ar?'كتابًا موقوتا — إشعار تجريبي':'Kitaban Mawquta — test notification',body:ar?'هذا إشعار كتابي تجريبي من التطبيق.':'This is a test written notification from the app.',view:'home'},60);
+    const ar=JSON.parse(row.prefs).lang==='ar',delayed=new URL(req.url,'http://localhost').searchParams.get('delay')==='30';
+    const payload={id:'test-'+t,title:ar?'كتابًا موقوتا — إشعار تجريبي':'Kitaban Mawquta — test notification',body:ar?'هذا إشعار كتابي تجريبي من التطبيق.':'This is a test written notification from the app.',view:'home'};
+    if(delayed){
+     if(!previewDelayMs)throw bad('Delayed test unavailable',404);
+     payload.body=ar?'نجح اختبار الإشعار المؤجل لمدة 30 ثانية من الخادم.':'Delayed server notification test (30 seconds).';
+     setTimeout(async()=>{try{const current=get.get(id);if(current?.endpoint!==row.endpoint)return;const result=await deliver(current,payload,60);log('Delayed test delivery: '+result)}catch{log('Delayed test failed')}},previewDelayMs);
+     return json(res,202,{queued:true,delaySeconds:30});
+    }
+    const result=await deliver(row,payload,60);
     if(result!=='accepted')throw bad('Push service did not accept message',502);
     return json(res,200,{accepted:true});
    }

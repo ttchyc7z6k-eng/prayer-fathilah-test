@@ -26,7 +26,7 @@
   return `<div class="panel pushPanel"><h3>${w('الإشعارات الكتابية','Written notifications')}</h3>
    <small>${w('تظهر على شاشة الهاتف حتى عند إغلاق التطبيق، إذا كان الجهاز متصلاً بالإنترنت.','Appear on your device even when the app is closed, while connected to the internet.')}</small>
    <label class="pushPrayer"><span>${w('رمز النسخة التجريبية','Preview access code')}</span><input type="text" id="previewAccessCode" inputmode="numeric" maxlength="8" autocomplete="off" style="width:110px" oninput="localStorage.setItem('kitabanPreviewCode',this.value)" value="${(localStorage.getItem('kitabanPreviewCode')||'').replace(/[^0-9]/g,'').slice(0,8)}"></label>
-   <div class="trySounds"><button type="button" id="pushToggle" onclick="kitabanPush.toggle()">${w('تفعيل الإشعارات','Enable notifications')}</button><button type="button" id="pushTest" onclick="kitabanPush.test()">${w('إرسال إشعار تجريبي','Send test notification')}</button></div>
+   <div class="trySounds"><button type="button" id="pushToggle" onclick="kitabanPush.toggle()">${w('تفعيل الإشعارات','Enable notifications')}</button><button type="button" id="pushTest" onclick="kitabanPush.test()">${w('إرسال إشعار تجريبي','Send test notification')}</button><button type="button" id="pushDelayTest" onclick="kitabanPush.test(true)">${w('اختبار بعد 30 ثانية','Test after 30 seconds')}</button></div>
    <small id="pushStatus" role="status" aria-live="polite"></small>
    <div class="pushChoices"><small>${w('الإشعار عند دخول الوقت (صلاة الليل عند بداية الفضيلة)','Notify at prayer entry (Night prayer at Fathilah start)')}</small>
    ${ids.map((id,i)=>`<label class="pushPrayer"><span style="color:${c[i]}">${w(n[i],e[i])}</span><input type="checkbox" aria-label="${w(n[i],e[i])}" ${state.starts.includes(id)?'checked':''} onchange="kitabanPush.choose('${id}',this.checked)"></label>`).join('')}
@@ -44,7 +44,7 @@
   const a=document.getElementById('pushToggle'),b=document.getElementById('pushTest'),s=document.getElementById('pushStatus');if(!a||!b||!s)return;
   a.textContent=state.enabled?w('إيقاف الإشعارات','Disable notifications'):w('تفعيل الإشعارات','Enable notifications');
   a.disabled=busy||(!state.enabled&&(!ready||!supported()||Notification.permission==='denied'));
-  b.disabled=busy||!state.enabled||!ready;
+  b.disabled=busy||!state.enabled||!ready;const delayed=document.getElementById('pushDelayTest');if(delayed)delayed.disabled=b.disabled;
   s.textContent=message||(state.pendingDelete?w('تم إيقاف الاستقبال على الجهاز؛ جارٍ حذف الاشتراك من الخدمة.','Notifications disabled on this device; server removal is pending.'):!api?w('الإشعارات غير متصلة بالخدمة بعد.','Push service not connected yet.'):!supported()?w('على iPhone افتح التطبيق من الشاشة الرئيسية. إذا استمرت الرسالة فالجهاز لا يدعم الإشعارات.','On iPhone, open the app from the Home Screen. If this remains, push is unsupported.'):Notification.permission==='denied'?w('الإذن مرفوض. اسمح بالإشعارات من إعدادات الجهاز.','Permission denied. Enable notifications in device settings.'):!ready?w('جارٍ الاتصال بالخدمة…','Connecting to notification service…'):state.enabled?w('الإشعارات مفعّلة.','Notifications enabled.'):w('الإشعارات متوقفة.','Notifications off.'));
   s.style.color=problem?'#f08080':'';
  }
@@ -115,10 +115,10 @@
   else if(state.pendingDelete)setMessage('تم الإيقاف على الجهاز. حذف بيانات الخدمة معلق حتى الاتصال.','Stopped on device. Server data removal is pending until connected.',true);
   else setMessage('تم إيقاف الإشعارات.','Notifications disabled.');
  }
- async function test(){
+ async function test(delayed=false){
   if(!state.enabled||busy||!ready)return;
   busy=true;refresh();
-  try{await request('/v1/test','POST');setMessage('قبلت خدمة الإشعارات رسالة الاختبار للإرسال. راجع إشعارات الهاتف.','Push service accepted the test for sending. Check device notifications.')}
+  try{if(delayed){const result=await request('/v1/test?delay=30','POST');if(!result.queued)throw Error('not queued');setMessage('سيُرسل الاختبار بعد 30 ثانية. أغلق التطبيق واقفل الجهاز الآن.','Test is scheduled for 30 seconds from now. Close the app and lock your device.');return}await request('/v1/test','POST');setMessage('قبلت خدمة الإشعارات رسالة الاختبار للإرسال. راجع إشعارات الهاتف.','Push service accepted the test for sending. Check device notifications.')}
   catch{setMessage('تعذر إرسال الاختبار. حاول مجدداً بعد دقيقة.','Test could not be sent. Retry in a minute.',true)}
   finally{busy=false;refresh()}
  }

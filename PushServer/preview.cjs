@@ -19,7 +19,7 @@ if(process.getuid&&process.getuid()===0){
 }
 process.umask(0o077);
 webpush.setVapidDetails(VAPID_SUBJECT,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY);
-const svc=makeService({dbPath:process.env.KITABAN_DB||'/data/kitaban.sqlite',origin,publicKey:VAPID_PUBLIC_KEY,send:(...args)=>webpush.sendNotification(...args),maxDevices:3});
+const svc=makeService({dbPath:process.env.KITABAN_DB||'/data/kitaban.sqlite',origin,publicKey:VAPID_PUBLIC_KEY,send:(...args)=>webpush.sendNotification(...args),maxDevices:3,previewDelayMs:30000,log:m=>console.log(m)});
 const api=svc.server.listeners('request')[0];svc.server.removeListener('request',api);
 const root=path.resolve(__dirname,'../App');
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8','.scriptable':'application/octet-stream'};

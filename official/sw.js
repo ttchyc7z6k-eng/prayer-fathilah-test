@@ -1,11 +1,18 @@
-const RELEASE='22.1.3';const C='kitaban-official-v'+RELEASE;self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./push-config.js','./push.js','./widgets/','./widgets/qr.svg','./widgets/Kitaban-Update.txt','./crescent.js?v=21.1.33','./vendor/astronomy.js','./vendor/world-map.json','./manifest.json','./icon.png','./icon-192.png','./apple-touch-icon.png','./rosette.webp','./audio/a1.mp3','./audio/a2.mp3','./audio/a3.mp3','./audio/t1.mp3','./audio/t2.mp3','./audio/t3.mp3'].map(u=>new Request(u,{cache:'reload'})))).then(async()=>{
- const r=await fetch('./index.html?v='+RELEASE,{cache:'no-store'});
+const RELEASE='22.1.4';
+const base=new URL(self.registration.scope),legacy=!base.pathname.endsWith('/official/');
+const source=legacy?'./official/index.html':'./index.html';
+const prefix=legacy?'prayer-':'kitaban-official-';
+const C=prefix+'v'+RELEASE;
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./push-config.js','./push.js','./widgets/','./widgets/qr.svg','./widgets/Kitaban-Update.txt','./crescent.js?v=21.1.33','./vendor/astronomy.js','./vendor/world-map.json','./manifest.json','./icon.png','./icon-192.png','./apple-touch-icon.png','./rosette.webp','./audio/a1.mp3','./audio/a2.mp3','./audio/a3.mp3','./audio/t1.mp3','./audio/t2.mp3','./audio/t3.mp3'].map(u=>new Request(u,{cache:'reload'})))).then(async()=>{
+ const r=await fetch(source+'?v='+RELEASE,{cache:'no-store'});
  if(!r.ok||!(await r.clone().text()).includes('<footer dir="ltr">v'+RELEASE+'</footer>'))throw Error('Release pending');
  await (await caches.open(C)).put('./index.html',r);
  await self.skipWaiting();
-})));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('kitaban-official-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;e.respondWith((async()=>{if(e.request.mode==='navigate'){try{const url=new URL(e.request.url);
+})));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(prefix)&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(legacy&&new URL(e.request.url).pathname.startsWith(base.pathname+'official/'))return;if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;e.respondWith((async()=>{if(e.request.mode==='navigate'){try{const url=new URL(e.request.url);
  if(url.pathname===new URL('./',self.registration.scope).pathname||url.pathname===new URL('./index.html',self.registration.scope).pathname){
-  url.pathname=new URL('./index.html',self.registration.scope).pathname;
+  const shell=await (await caches.open(C)).match('./index.html');
+  if(shell)return shell;
+  url.pathname=new URL(source,base).pathname;
   url.searchParams.set('v',RELEASE);
  }
  const live=await fetch(url.href,{cache:'no-store'});if(live.ok)return live}catch(err){}}const r=e.request.mode==='navigate'?await caches.open(C).then(c=>c.match(new URL(e.request.url).pathname.endsWith('/widgets/')?'./widgets/':'./index.html')):await caches.open(C).then(c=>c.match(e.request));if(!r)return fetch(e.request);const range=e.request.headers.get('range');if(!range||!new URL(e.request.url).pathname.endsWith('.mp3'))return r;const data=await r.arrayBuffer(),n=data.byteLength,m=/^bytes=(\d*)-(\d*)$/.exec(range);if(!m||(!m[1]&&!m[2]))return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+n}});const start=m[1]?Number(m[1]):Math.max(0,n-Number(m[2])),end=m[1]&&m[2]?Math.min(n-1,Number(m[2])):n-1;if(start>=n||end<start)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+n}});return new Response(data.slice(start,end+1),{status:206,headers:{'Content-Type':'audio/mpeg','Content-Range':`bytes ${start}-${end}/${n}`,'Content-Length':String(end-start+1),'Accept-Ranges':'bytes'}})})())});
@@ -25,6 +32,6 @@ self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil
  const source=e.notification.data?.source;if(typeof source==='string'&&/^https:\/\/arabic\.nojumi\.org\/news\/\d{1,8}$/.test(source))return self.clients.openWindow(source);
  const target=new URL('./?view='+(e.notification.data?.view==='moon'?'moon':'home'),self.registration.scope).href;
  const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
- for(const client of windows){if(client.url.startsWith(self.registration.scope)){try{await client.navigate(target);return await client.focus()}catch{}}}
+ for(const client of windows){if(client.url.startsWith(self.registration.scope)&&(!legacy||!client.url.startsWith(base.href+"official/"))){try{await client.navigate(target);return await client.focus()}catch{}}}
  return self.clients.openWindow(target);
 })())});

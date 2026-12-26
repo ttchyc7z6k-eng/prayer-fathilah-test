@@ -1,5 +1,5 @@
-// Kitaban • run in Scriptable. Only the two widget files are managed.
-const names = ["Kitaban-Prayers.js","Kitaban-Moon.js"]
+// Kitaban • run in Scriptable. Only the three widget files are managed.
+const names = ["Kitaban-Prayers.js","Kitaban-Moon.js","Kitaban-Clock.js"]
 const url = "https://ttchyc7z6k-eng.github.io/prayer-fathilah-test/official/widgets/release.json"
 async function update(){
   if (!config.runsInApp) throw Error("Open Scriptable and run Kitaban-Update.")
@@ -24,7 +24,7 @@ async function update(){
     }
     changed.push({name,path,old})
   }
-  if(!changed.length)return "Both files verified in iCloud Drive / Scriptable.\nRelease "+pack.version
+  if(!changed.length)return "All three files verified in iCloud Drive / Scriptable.\nRelease "+pack.version
   const folder=fm.joinPath(root,"Kitaban Backups/"+Date.now())
   const hasOld=changed.some(x=>x.old!==null)
   if(hasOld){

@@ -1,9 +1,9 @@
-const RELEASE='22.1.9';
+const RELEASE='22.2.0';
 const base=new URL(self.registration.scope),legacy=!base.pathname.endsWith('/official/');
 const source=legacy?'./official/index.html':'./index.html';
 const prefix=legacy?'prayer-':'kitaban-official-';
 const C=prefix+'v'+RELEASE;
-self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./push-config.js','./push.js','./widgets/','./widgets/qr.svg','./widgets/Kitaban-Update.txt','./crescent.js?v=21.1.33','./vendor/astronomy.js','./vendor/world-map.json','./manifest.json','./icon.png','./icon-192.png','./apple-touch-icon.png','./rosette.webp','./audio/a1.mp3','./audio/a2.mp3','./audio/a3.mp3','./audio/t1.mp3','./audio/t2.mp3','./audio/t3.mp3'].map(u=>new Request(u,{cache:'reload'})))).then(async()=>{
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./eclipse-geometry.js','./ayat-ui.js','./push-config.js','./push.js','./widgets/','./widgets/qr.svg','./widgets/Kitaban-Update.txt','./crescent.js?v=21.1.33','./vendor/astronomy.js','./vendor/world-map.json','./manifest.json','./icon.png','./icon-192.png','./apple-touch-icon.png','./rosette.webp','./audio/a1.mp3','./audio/a2.mp3','./audio/a3.mp3','./audio/t1.mp3','./audio/t2.mp3','./audio/t3.mp3'].map(u=>new Request(u,{cache:'reload'})))).then(async()=>{
  const r=await fetch(source+'?v='+RELEASE,{cache:'no-store'});
  if(!r.ok||!(await r.clone().text()).includes('<footer dir="ltr">v'+RELEASE+'</footer>'))throw Error('Release pending');
  await (await caches.open(C)).put('./index.html',r);

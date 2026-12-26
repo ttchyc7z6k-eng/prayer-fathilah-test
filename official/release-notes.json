@@ -1,0 +1,19 @@
+{
+  "version": "22.2.0",
+  "published": true,
+  "publishedAt": "2026-12-26T04:09:05Z",
+  "ar": [
+    "ترتيب الإعدادات وصفحة عن التطبيق",
+    "اختيار كل مرجع بصورة مستقلة",
+    "طوية الكسوف والخسوف وشرح صلاة الآيات",
+    "ملخص التعديلات في إشعارات التحديث",
+    "تثبيت التطبيق وويدجت الصلاة والاستهلال والساعة"
+  ],
+  "en": [
+    "Reorganized Settings and About",
+    "Individual religious-authority selection",
+    "Eclipse timeline and Ayat prayer guide",
+    "Release summaries in update notifications",
+    "Home Screen installation and Prayer, Crescent and Clock widgets"
+  ]
+}

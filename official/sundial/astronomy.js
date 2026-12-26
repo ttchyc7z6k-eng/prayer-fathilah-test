@@ -1,0 +1,104 @@
+/* Shams V1.0.0 • NOAA-based method inherited from Prayer Sundial / Kitaban.
+   Events outside their astronomical domain are explicitly unavailable (NaN). */
+const RAD=Math.PI/180, TAU=2*Math.PI, M=60000, D=86400000;
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const mod=(v,m)=>((v%m)+m)%m, signed=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const valid=Number.isFinite, UTCfmt=new Map(), solCache=new Map(), schedCache=new Map();
+const fmtParts=(t,zone)=>{let f=UTCfmt.get(zone);if(!f){f=new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});UTCfmt.set(zone,f)}return Object.fromEntries(f.formatToParts(new Date(t)).filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]))};
+const pad=n=>String(n).padStart(2,'0');
+function localDate(t,z){const p=fmtParts(t,z);return p.year+'-'+pad(p.month)+'-'+pad(p.day)}
+const localHour=(t,z)=>{const p=fmtParts(t,z);return p.hour+p.minute/60+(p.second+(t%1000)/1000)/3600};
+function shiftDate(day,n){return new Date(Date.parse(day+'T00:00:00Z')+n*D).toISOString().slice(0,10)}
+function localToUTC(day,hours,zone){
+ const base=Date.parse(day+'T00:00:00Z')+hours*3600000;
+ let t=base;
+ for(let i=0;i<6;i++){const p=fmtParts(t,zone),wall=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second),err=base-wall;if(Math.abs(err)<1000)break;t+=err;}
+ return t;
+}
+function solarDay(day,loc){
+ const key=day+'|'+loc.lat+'|'+loc.lon+'|'+loc.zone;if(solCache.has(key))return solCache.get(key);
+ const base=Date.parse(day+'T00:00:00Z'),y=+day.slice(0,4),g=TAU*(base-Date.UTC(y,0,1))/(Date.UTC(y+1,0,1)-Date.UTC(y,0,1)),sin=Math.sin,cos=Math.cos;
+ const eq=229.18*(.000075+.001868*cos(g)-.032077*sin(g)-.014615*cos(2*g)-.040849*sin(2*g));
+ const dec=.006918-.399912*cos(g)+.070257*sin(g)-.006758*cos(2*g)+.000907*sin(2*g)-.002697*cos(3*g)+.001480*sin(3*g);
+ const lat=clamp(loc.lat,-89.999999,89.999999)*RAD;
+ let transit=base+(720-4*loc.lon-eq)*M;
+ // Date-line zones can place the longitude-based transit on a neighbouring UTC date.
+ const civilNoon=localToUTC(day,12,loc.zone);transit+=Math.round((civilNoon-transit)/D)*D;
+ const z=Math.tan(Math.abs(lat-dec)), aboveNoon=Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)>0;
+ const offset=alt=>{const q=(sin(alt*RAD)-sin(lat)*sin(dec))/(cos(lat)*cos(dec));return q>1+1e-10||q< -1-1e-10?NaN:240000*Math.acos(clamp(q,-1,1))/RAD};
+ const am=dep=>transit-offset(-dep),pm=dep=>transit+offset(-dep);
+ const position=t=>{const h=(t-transit)/240000*RAD,east=-cos(dec)*sin(h),north=cos(lat)*sin(dec)-sin(lat)*cos(dec)*cos(h),up=clamp(sin(lat)*sin(dec)+cos(lat)*cos(dec)*cos(h),-1,1);return {az:mod(Math.atan2(east,north),TAU),up,alt:Math.asin(up),shadow:up>0?Math.hypot(east,north)/up:Infinity}};
+ const shadow=(fraction)=>aboveNoon&&z>=0?transit+offset(Math.atan(1/(z+fraction))/RAD):NaN;
+ function eastShadow(fraction){
+  if(!aboveNoon||z<0)return NaN;if(fraction===0)return transit;
+  let lo=0,hi=valid(offset(0))?offset(0)/240000*RAD:Math.PI;
+  const val=h=>{const up=sin(lat)*sin(dec)+cos(lat)*cos(dec)*cos(h);return up>0?cos(dec)*sin(h)/up:Infinity};
+  if(val(hi)<fraction)return NaN;
+  for(let i=0;i<42;i++){let h=(lo+hi)/2;if(val(h)<fraction)lo=h;else hi=h}return transit+240000*(lo+hi)/2/RAD
+ }
+ let s={day,dec,lat,z,transit,position,shadow,eastShadow,aboveNoon,f:am(18),fo:am(18)+15*M,fe:am(6.1),rise:am(.833),set:pm(.833),dh:aboveNoon?Math.round(transit/M)*M+2*M:NaN,mg:pm(.833)+15*M,me:pm(15),is:pm(15)};
+ // Hemisphere/orientation follows the noon Sun. At exact zenith retain the previous day's decision.
+ if(Math.abs(lat-dec)<1e-9&&aboveNoon){const prev=solarDay(shiftDate(day,-1),loc);s.dayNorth=prev.dayNorth}else s.dayNorth=dec>lat;
+ if(solCache.size>400)solCache.clear();solCache.set(key,s);return s;
+}
+function schedule(day,loc,id='sistani'){
+ const key=day+'|'+loc.lat+'|'+loc.lon+'|'+loc.zone+'|'+id;if(schedCache.has(key))return schedCache.get(key);
+ if(id==='unified'){
+  const base=schedule(day,loc,'sistani'),all=Object.keys(fiqhProfiles).filter(k=>k!=='unified').map(k=>schedule(day,loc,k));
+  const rows=base.rows.map(([name,x,y,c],i)=>{const group=all.filter(a=>i!==2||a.g!==fiqhProfiles.khamenei),a=Math.max(...group.map(r=>r.rows[i][1])),b=Math.min(...group.map(r=>r.rows[i][2]));return [name,Math.ceil(a/M)*M,Math.floor(b/M)*M,c]});
+  const r={...base,g:fiqhProfiles.unified,rows,nightPrayerStart:rows[5][1]};schedCache.set(key,r);return r
+ }
+ const g=getFiqh(id),s=solarDay(day,loc),n=solarDay(shiftDate(day,1),loc),nightEnd=g.night==='sunrise'?n.rise:n.f;
+ const night=valid(s.set)&&valid(nightEnd)&&nightEnd>s.set?nightEnd-s.set:NaN;
+ const third=s.set+night/3,mid=s.set+night/2,last=s.set+night*2/3,np=s.set+night*g.np;
+ const at=x=>x===0?s.dh:Math.max(s.dh,(g.shadow==='east'?s.eastShadow:s.shadow)(x/7));
+ const rows=[['الفجر',s.fo,s.fe,'#9ddbf7'],['الظهر',s.dh,at(g.d),'#f3d36a'],['العصر',at(g.a),at(g.b),'#f5a65b'],['المغرب',s.mg,s.me,'#c9a2e8'],['العشاء',g.isha==='maghrib'?s.mg:s.is,third,'#a6b5ff'],['صلاة الليل',np,n.f,'#a6c8b6']];
+ const out={s,n,g,third,mid,last,nightEnd,nightPrayerStart:np,rows};
+ if(schedCache.size>500)schedCache.clear();schedCache.set(key,out);return out
+}
+function qiblaBearing(loc){const la=loc.lat*RAD,dl=(39.8262-loc.lon)*RAD,ka=21.4225*RAD;return mod(Math.atan2(Math.sin(dl),Math.cos(la)*Math.tan(ka)-Math.sin(la)*Math.cos(dl)),TAU)}
+function stateAt(t,loc,id='sistani'){
+ const date=localDate(t,loc.zone),a=schedule(date,loc,id),prev=schedule(shiftDate(date,-1),loc,id),n=schedule(shiftDate(date,1),loc,id);
+ const s=a.s,p=s.position(t),day=p.alt>-.833*RAD,sunAbove=p.alt>0,shadowAz=mod(p.az+Math.PI,TAU);
+ const q=qiblaBearing(loc),atKaaba=Math.hypot(loc.lat-21.4225,loc.lon-39.8262)<.000001;
+ const shadowExists=sunAbove&&p.shadow>1e-7&&!atKaaba;
+ const sunDelta=signed(q-p.az),shadowDelta=signed(q-shadowAz);
+ const alignment=!shadowExists?'none':Math.abs(sunDelta)<=RAD?'sun':Math.abs(shadowDelta)<=RAD?'shadow':'none';
+ const reverse=Math.abs(shadowDelta)>Math.PI/2,delta=signed(q+(reverse?Math.PI:0)-shadowAz);
+ const guide={defined:shadowExists,reverse,delta,angle:Math.abs(delta)/RAD,shadowAz,qibla:q};
+ const raw=sunAbove&&s.aboveNoon&&s.z>=0?p.shadow-s.z:NaN,frac=valid(raw)?Math.max(0,Math.floor(raw*7+1e-9)):null;
+ const active=[...prev.rows,...a.rows,...n.rows].filter(r=>valid(r[1])&&valid(r[2])&&t>=r[1]&&t<r[2]);
+ const night=[prev,a].find(x=>valid(x.s.mg)&&valid(x.nightEnd)&&t>=x.s.mg&&t<x.nightEnd);
+ const nightThird=night?(t<night.third?'الثلث الأول من الليل':t<night.last?'الثلث الثاني من الليل':'الثلث الثالث من الليل'):null;
+ const midnight=!!night&&valid(night.mid)&&t>=night.mid&&t<night.mid+M;
+ const adhan=[['الفجر',s.fo,'#9ddbf7'],['الظهرين',s.dh,'#f3d36a'],['العشاءين',s.mg,'#c9a2e8']].find(([,at])=>valid(at)&&t>=at&&t<at+5*M);
+ let natural;
+ if(valid(s.set)&&valid(s.mg)&&t>=s.set&&t<s.mg)natural='الغروب';
+ else if(valid(s.rise)&&t>=s.rise&&t<s.rise+5*M)natural='الشروق';
+ else if(valid(s.f)&&valid(s.rise)&&t>=s.f&&t<s.rise)natural='الفجر الصادق';
+ else if(sunAbove)natural=t<s.transit?'قبل الزوال':t<s.transit+M?'بداية الزوال':'بعد الزوال';
+ else if(midnight)natural='منتصف الليل الشرعي';
+ else if(nightThird)natural=nightThird;
+ else if(day&&valid(s.rise)&&Math.abs(t-s.rise)<5*M)natural='الشروق';
+ else if(day&&valid(s.set)&&Math.abs(t-s.set)<5*M)natural='الغروب';
+ else natural='الليل';
+ const unavailable=!valid(s.rise)||!valid(s.set)||!valid(a.mid);
+ return {t,loc,date,a,prev,n,s,p,day,sunAbove,shadowExists,q,guide,alignment,frac,active,natural,nightThird,midnight,adhan,unavailable,night,dayNorth:s.dayNorth};
+}
+function angleAt(t,state){
+ // Same equal-time orientation as the approved Sundial V0.12.2. Noon points
+ // in the Sun's actual north/south direction; compass is independently fixed.
+ return mod((localHour(t,state.loc.zone)-localHour(state.s.transit,state.loc.zone))*TAU/24+(state.dayNorth?0:Math.PI),TAU)
+}
+function hourAngle(h,state){return mod((h-localHour(state.s.transit,state.loc.zone))*TAU/24+(state.dayNorth?0:Math.PI),TAU)}
+const colors={dawn:'#74949b',morning:'#ab9a62',afternoon:'#bda35e',sunset:'#b77541',maghrib:'#925d70',night1:'#4e626e',night2:'#588579',night3:'#6eaa85'};
+function bandColor(t,st){
+ const s=st.s,[a,b]=[st.prev,st.a];
+ if(valid(s.f)&&valid(s.rise)&&t>=s.f&&t<s.rise)return colors.dawn;
+ if(valid(s.rise)&&valid(s.set)&&t>=s.rise&&t<s.set)return t<s.transit?colors.morning:colors.afternoon;
+ if(valid(s.set)&&valid(s.mg)&&t>=s.set&&t<s.mg)return colors.sunset;
+ if(valid(s.mg)&&valid(s.me)&&t>=s.mg&&t<s.me)return colors.maghrib;
+ const n=[a,b].find(x=>valid(x.s.set)&&valid(x.nightEnd)&&t>=x.s.set&&t<x.nightEnd);
+ if(n)return t<n.third?colors.night1:t<n.last?colors.night2:colors.night3;
+ return s.position(t).alt>=-.833*RAD?(t<s.transit?colors.morning:colors.afternoon):colors.night2
+}

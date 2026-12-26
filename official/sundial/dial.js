@@ -1,0 +1,135 @@
+/* True 3D-coordinate orthographic renderer, dependency-free Canvas 2D rasterization.
+   World space: east +x, north -y, vertical +z. The sky uses real solar altitude and azimuth. */
+const bandCache=new Map();
+function bands(st){
+ const k=st.date+'|'+st.loc.lat+'|'+st.loc.lon+'|'+st.loc.zone+'|'+st.a.g.ar;
+ if(bandCache.has(k))return bandCache.get(k);
+ const arr=[];for(let h=0;h<24;h+=1/12){const t=localToUTC(st.date,h+1/24,st.loc.zone);arr.push({h,c:bandColor(t,st)})}
+ if(bandCache.size>30)bandCache.clear();bandCache.set(k,arr);return arr
+}
+function paintDial(ctx,W,H,st,view={},options={}){
+ const pitch=clamp(view.pitch??24,7,65)*RAD,yaw=-(view.heading??0)*RAD,cs=Math.cos(yaw),sn=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ const R=Math.min(W*.467,H*.475),cx=W/2,cy=H*.515;
+ const C=(x,y,z=0)=>{let rx=x*cs-y*sn,ry=x*sn+y*cs;return [cx+R*rx,cy+R*(ry*cp-z*sp)]};
+ const V=(a,r,z=0)=>[Math.sin(a)*r,-Math.cos(a)*r,z],P=(a,r,z=0)=>C(...V(a,r,z));
+ const poly=(pts,fill,stroke=null,lw=1)=>{if(!pts.length)return;ctx.beginPath();ctx.moveTo(...pts[0]);pts.slice(1).forEach(p=>ctx.lineTo(...p));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}};
+ const line=(pts,col,lw,dash=[])=>{ctx.save();ctx.beginPath();ctx.moveTo(...pts[0]);pts.slice(1).forEach(p=>ctx.lineTo(...p));ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.lineCap='round';ctx.setLineDash(dash);ctx.stroke();ctx.restore()};
+ function arc(a,b,r,z=0,n=Math.max(3,Math.ceil(Math.abs(b-a)/.035))){return Array.from({length:n+1},(_,i)=>P(a+(b-a)*i/n,r,z))}
+ function ring(a,b,lo,hi,fill,z=0){poly([...arc(a,b,hi,z),...arc(b,a,lo,z)],fill)}
+ function ellipse(r,z,fill,stroke=null,lw=1){const [x,y]=C(0,0,z);ctx.beginPath();ctx.ellipse(x,y,R*r,R*r*cp,0,0,TAU);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
+ function textAt(s,p,size,col,bold=true){ctx.font=(bold?'700 ':'500 ')+Math.round(size*R)+'px Arial, "DejaVu Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(s,p[0],p[1])}
+ const metal=ctx.createLinearGradient(cx-R,cy-R,cx+R,cy+R);for(const [i,c] of [[0,'#71512b'],[.13,'#d2ae6d'],[.23,'#ffe7ae'],[.37,'#8f6b32'],[.47,'#cda969'],[.65,'#e2c58c'],[.8,'#7f592b'],[1,'#daba75']])metal.addColorStop(i,c);
+ ctx.clearRect(0,0,W,H);
+ ctx.save();ctx.shadowColor='#000a';ctx.shadowBlur=R*.085;ctx.shadowOffsetY=R*.05;ellipse(1,-.045,'#342616');ctx.restore();
+ const bezelSide=ctx.createLinearGradient(cx-R,cy,cx+R,cy);
+ for(const [i,c] of [[0,'#61431e'],[.14,'#c39856'],[.30,'#a47b3e'],[.48,'#684619'],[.68,'#b68c4c'],[.84,'#e2bd79'],[1,'#765226']])bezelSide.addColorStop(i,c);
+ for(let z=-.079;z<-.004;z+=.0045)ellipse(1,z,bezelSide,z<-.065?'#6d4a22':null,R*.001);
+ ellipse(.999,-.009,null,'#e6b971',R*.004);
+ ellipse(1,0,metal,'#e5c889',R*.003);
+ for(let r=.968;r<1;r+=.0018)ellipse(r,.001,null,r%0.006<.003?'#fff0b24d':'#69471e66',R*.0008);
+ ellipse(.998,.002,null,'#f7da9d',R*.0025);
+ ellipse(.968,.003,null,'#ffdf9a99',R*.0023);
+ ellipse(.964,.003,'#0a1911','#392f20',R*.0035);
+ ellipse(.951,.004,'#0c2116','#cbb07a',R*.006);
+ const field=ctx.createRadialGradient(cx-R*.2,cy-R*.27,0,cx,cy,R);field.addColorStop(0,'#294b39');field.addColorStop(.48,'#1b3b2d');field.addColorStop(.82,'#143023');field.addColorStop(1,'#0d2117');ellipse(.938,.005,field);
+ for(let r=.014;r<.938;r+=.0045)ellipse(r,.005,null,Math.sin(r*963)>.1?'#b7c5a212':'#06150d22',R*.0007);
+ const sheen=ctx.createLinearGradient(cx-R*.72,cy-R*.8,cx+R*.9,cy+R*.8);sheen.addColorStop(0,'#c9cda009');sheen.addColorStop(.29,'#d4e3bf13');sheen.addColorStop(.52,'#b9d3b200');sheen.addColorStop(1,'#00000025');ellipse(.937,.006,sheen);
+ // Even 24-hour increments, coloured astronomical bands, special ticks.
+ const a0=hourAngle(0,st);
+ const bs=bands(st);let run=0;for(let i=1;i<=bs.length;i++){if(i===bs.length||bs[i].c!==bs[run].c){ring(a0+bs[run].h*TAU/24,a0+(bs[i-1].h+1/12)*TAU/24+.003,.827,.932,bs[run].c,.007);run=i}}
+ ellipse(.827,.008,null,'#e2c78a',R*.003);ellipse(.932,.008,null,'#f2d497',R*.003);
+ for(let i=0;i<48;i++){const a=hourAngle(i/2,st),hour=i%2===0;line([P(a,hour?.83:.887,.012),P(a,.93,.012)],hour?'#f3dfb3dd':'#f3dfb380',R*(hour?.0032:.0017))}
+ const special=[st.prev,st.a,st.n].flatMap(q=>[[q.s.f,'#bfe4ec',.004],[q.s.rise,'#fff0cc',.005],[q.s.set,'#ffe2a7',.005],[q.s.mg,'#c7a5e5',.004],[q.third,'#fff4d5',.006],[q.last,'#fff4d5',.006],[q.mid,'#ff9b3d',.013]]);
+ const used=new Set();for(const [t,c,lw] of special){if(!valid(t)||localDate(t,st.loc.zone)!==st.date)continue;const a=angleAt(t,st),key=Math.round(a*1000)+'|'+c;if(used.has(key))continue;used.add(key);line([P(a,.829,.013),P(a,.932,.013)],c,R*lw)}
+ const hG=clamp(.71/(Math.max(0,st.s.z)+2),.045,.355),r0=valid(st.s.z)&&st.s.z>=0?hG*st.s.z:0,compR=clamp(r0,.195,.615);
+ if(compR>0){const gr=ctx.createRadialGradient(cx-R*.12,cy-R*.12,0,cx,cy,R*compR);gr.addColorStop(0,'#75754c');gr.addColorStop(1,'#49563e');ellipse(compR,.009,gr,'#b1a77c77',R*.003)}
+ for(const k of [0,2,4,6,7,14]){
+  const rad=r0+hG*k/7;if(rad<.003||rad>.805)continue;
+  ellipse(rad,.01,null,'#091911',R*.006);
+  const active=st.t>=st.s.transit&&st.sunAbove&&st.frac!==null&&[0,2,4,6,7,14].filter(x=>x<=st.frac).pop()===k;
+  if(active){ctx.save();ctx.shadowColor='#92f1d3';ctx.shadowBlur=R*.025;ellipse(rad,.011,null,'#91efd2',R*.006);ctx.restore()}else ellipse(rad,.01,null,'#a5a89088',R*.002)
+ }
+ // Physically computed ground shadow, clipped by the plate itself.
+ if(st.shadowExists){
+  const a=st.guide.shadowAz,L=hG*st.p.shadow,tip=Math.min(.923,L),w=.025;
+  ctx.save();const [x,y]=C(0,0,.014);ctx.beginPath();ctx.ellipse(x,y,R*.935,R*.935*cp,0,0,TAU);ctx.clip();
+  poly([P(a-Math.PI/2,w,.014),P(a,tip,.014),P(a+Math.PI/2,w,.014)],st.alignment==='shadow'?'#47ece7dd':'#030e0bc9');
+  if(st.alignment==='shadow'){ctx.shadowColor='#68fff1';ctx.shadowBlur=R*.018;line([C(0,0,.015),P(a,tip,.015)],'#a0fff4',R*.009)}
+  ctx.restore();
+ }
+ // Geographic Qibla guide independent of time orientation and camera tilt.
+ const q=st.q,kr=Math.max(.06,compR*.77);
+ if(options.qibla&&valid(q)){
+  let gd=st.guide,guideR=Math.min(.78,Math.max(compR*1.4,.38)),opp=gd.reverse;
+  const qCol='#8eece8',start=P(q+Math.PI,guideR,.018),end=P(q,Math.min(.78,Math.max(kr+.03,guideR)),.018);
+  line([start,end],qCol,R*.0048,[R*.018,R*.012]);
+  let ar=.025;const tailR=Math.min(.78,Math.max(kr+.03,guideR));poly([P(q,tailR,.019),P(q-.045,tailR-ar*1.5,.019),P(q+.045,tailR-ar*1.5,.019)],qCol);
+  if(gd.defined&&gd.angle>.08){
+   const rr=Math.min(.57,Math.max(.18,compR*.97)),e=gd.shadowAz+gd.delta,points=arc(gd.shadowAz,e,rr,.021,Math.max(4,Math.ceil(gd.angle/3)));
+   line(points,qCol,R*.004);const ep=points[points.length-1],pre=points[points.length-2],dx=ep[0]-pre[0],dy=ep[1]-pre[1],n=Math.hypot(dx,dy)||1,vx=dx/n,vy=dy/n,sz=R*.022;
+   poly([ep,[ep[0]-vx*sz-vy*sz*.48,ep[1]-vy*sz+vx*sz*.48],[ep[0]-vx*sz+vy*sz*.48,ep[1]-vy*sz-vx*sz*.48]],qCol);
+   textAt(gd.angle.toFixed(1).replace(/\.0$/,'')+'°',P(gd.shadowAz+gd.delta/2,rr+.049,.022),.043,qCol)
+  }
+ }
+ // Compass and each hour stay fixed in model space; no hiding or displacement.
+ for(const [n,a] of [['N',0],['E',Math.PI/2],['S',Math.PI],['W',Math.PI*1.5]])textAt(n,P(a,Math.max(.14,compR*.78),.025),Math.min(.057,compR*.20),'#f5e2ae');
+
+ function box3D(a,r,size,height,z=0,cyan=false){
+  const [x,y]=V(a,r),h=size/2,phi=.45;const corners=[[-h,-h],[h,-h],[h,h],[-h,h]].map(([u,v])=>[x+u*Math.cos(phi)-v*Math.sin(phi),y+u*Math.sin(phi)+v*Math.cos(phi)]),b=corners.map(p=>C(...p,z)),t=corners.map(p=>C(...p,z+height));
+  let faces=Array.from({length:4},(_,i)=>({i,j:(i+1)%4,depth:(b[i][1]+b[(i+1)%4][1])/2})).sort((a,b)=>a.depth-b.depth);
+  const cs=cyan?['#237c88','#399b9f','#7fe6e6','#2c9595']:['#24211b','#090b0a','#2a251c','#111310'];
+  if(!cyan){ctx.save();ctx.shadowColor='#000b';ctx.shadowBlur=R*.016;poly(b,'#0007');ctx.restore()}
+  for(const {i,j} of faces){poly([b[i],b[j],t[j],t[i]],cs[i],'#cfae6577',R*.0015);const bot=corners.map(p=>C(...p,z+height*.62)),top=corners.map(p=>C(...p,z+height*.77));poly([bot[i],bot[j],top[j],top[i]],cyan?'#baf9fd':'#b9974c');if(!cyan){for(let k=1;k<5;k++){let f=k/5,u=[bot[i][0]+(bot[j][0]-bot[i][0])*f,bot[i][1]+(bot[j][1]-bot[i][1])*f],v=[top[i][0]+(top[j][0]-top[i][0])*f,top[i][1]+(top[j][1]-top[i][1])*f];line([u,v],'#f1d28c77',R*.0015)}}}
+  if(!cyan){
+   const {i,j}=faces[faces.length-1];const face=(u,v)=>C(corners[i][0]*(1-u)+corners[j][0]*u,corners[i][1]*(1-u)+corners[j][1]*u,z+height*v);
+   for(let k=1;k<18;k++){const u=k/18;line([face(u,.06),face(u,.60)],k%2?'#9b886114':'#0007',R*.0008)}
+   poly([face(.59,.08),face(.84,.08),face(.84,.60),face(.59,.60)],'#a98b48','#e7c878',R*.0018);
+   poly([face(.63,.13),face(.80,.13),face(.80,.55),face(.63,.55)],'#776033','#d3b66e',R*.001);line([face(.715,.13),face(.715,.55)],'#edcd83',R*.0012);
+  }
+  const roof=ctx.createLinearGradient(t[0][0],t[0][1],t[2][0],t[2][1]);roof.addColorStop(0,cyan?'#b8ffff':'#3e3a30');roof.addColorStop(1,cyan?'#65cdd4':'#171a16');poly(t,roof,cyan?'#94ffff':'#78633d',R*.0014);
+ }
+ box3D(q,kr,Math.min(.083,compR*.27),Math.min(.077,compR*.23),.017,st.alignment==='sun');
+ // Metal cylindrical shakhis. Its geometry and the shadow use the same height.
+ ctx.save();ctx.shadowColor='#000b';ctx.shadowBlur=R*.012;ellipse(.041,.019,'#0a140e');ctx.restore();
+ ellipse(.038,.020,metal,'#f3cb80',R*.0026);ellipse(.031,.026,metal,'#9f7131',R*.0016);
+ const stem=.018;const bottom=arc(0,TAU,stem,.024,44),top=arc(0,TAU,stem,hG+.024,44);
+ const sides=[];for(let i=0;i<44;i++)sides.push({i,y:(bottom[i][1]+bottom[i+1][1])/2});
+ for(const {i} of sides.sort((a,b)=>a.y-b.y)){const shade=Math.pow(.5+.5*Math.cos(i*TAU/44-.8),2.8),v=Math.round(72+182*shade);poly([bottom[i],bottom[i+1],top[i+1],top[i]],'rgb('+v+','+Math.round(v*.76)+','+Math.round(v*.39)+')')}
+ const [gx,gy]=C(0,0,hG+.024),cap=ctx.createRadialGradient(gx-R*.006,gy-R*.006,0,gx,gy,R*stem);cap.addColorStop(0,'#fffce0');cap.addColorStop(.38,'#ffdf91');cap.addColorStop(1,'#9a6a2c');poly(top,cap,'#f4c97a',R*.0017);
+ for(let h=0;h<24;h++)textAt(h===0?'00':String(h),P(hourAngle(h,st),.776,.022),.056,'#f7e6bd');
+ // One muted marker follows civil time after the actual Sun disappears below the disc.
+ const dot=P(angleAt(st.t,st),.881,.023);
+ function sphere(x,y,r,warm=true,alpha=1){
+  ctx.save();ctx.globalAlpha=alpha;const gr=ctx.createRadialGradient(x-r*.30,y-r*.35,r*.07,x,y,r);const stops=warm?['#fffbd0','#fff0a1','#e3a33c','#92511d']:['#b0c6c9','#788f97','#34474e','#26323a'];stops.forEach((c,i)=>gr.addColorStop([0,.28,.74,1][i],c));if(warm){ctx.shadowColor='#fbb23f';ctx.shadowBlur=r*.6}
+  ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle=warm?'#ffe2a0':'#92a7a155';ctx.lineWidth=R*.0018;ctx.stroke();
+  if(warm&&r>R*.024){
+   ctx.shadowBlur=0;ctx.save();ctx.beginPath();ctx.arc(x,y,r*.96,0,TAU);ctx.clip();
+   // Deterministic photospheric mottling: no animation jitter and no image download.
+   let seed=12753;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+   for(let k=0;k<240;k++){const a=rand()*TAU,d=Math.sqrt(rand())*r*.97,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d,rr=r*(.018+rand()*.085);ctx.beginPath();ctx.arc(px,py,rr,0,TAU);ctx.fillStyle=k%3?'#fff1a125':'#9a3e172c';ctx.fill()}
+   ctx.restore();
+   ctx.beginPath();ctx.arc(x,y,r*.98,0,TAU);ctx.strokeStyle='#fff2b5c4';ctx.lineWidth=R*.0024;ctx.stroke();
+  }
+  ctx.restore()
+ }
+ const daytimeFactor=clamp((st.p.alt/RAD+.833)/1.7);
+ // Civil-time marker is distinct from the true-azimuth solar projection.
+ if(st.day)line([P(angleAt(st.t,st),.827,.024),P(angleAt(st.t,st),.853,.024)],'#fff0c5',R*.005);
+ else sphere(...dot,R*.019,false,.92);
+ if(st.p.alt>=-.833*RAD){
+  // Spherical orbit: radial projection cos(alt), vertical height sin(alt).
+  // At negative altitude the sphere sinks behind the horizon; its time dot remains.
+  const rho=.881*Math.cos(st.p.alt),height=.881*Math.sin(st.p.alt),[sx,sy,sz]=V(st.p.az,rho,height),ground=C(sx,sy,.025),sky=C(sx,sy,sz+.025);
+  line([ground,sky],'#ffdb8a99',R*.0025,[R*.006,R*.009]);sphere(...ground,R*.009,true,.9);
+  if(st.alignment==='sun')box3D(st.p.az,rho,.097,.097,Math.max(0,height),true);
+  else if(daytimeFactor>0){
+   // A low solar globe is occulted at the projected surface, rather than
+   // travelling across the night band as a bright object.
+   ctx.save();
+   const sr=R*.043;
+   if(st.p.alt<3*RAD){ctx.beginPath();ctx.rect(0,0,W,ground[1]+sr*clamp((st.p.alt/RAD+.833)/3.833));ctx.clip()}
+   sphere(...sky,sr,true,daytimeFactor);ctx.restore();
+  }
+ }
+ return {gnomonHeight:hG,zeroRadius:r0,compassRadius:compR,sunAltitude:st.p.alt/RAD,activeRing:st.sunAbove&&st.t>=st.s.transit&&st.frac!==null?[0,2,4,6,7,14].filter(x=>x<=st.frac).pop():null,projection:st.day?P(st.p.az,.881*Math.cos(st.p.alt),.025):null,solarCenter:st.day?P(st.p.az,.881*Math.cos(st.p.alt),.881*Math.sin(st.p.alt)+.025):null}
+}

@@ -1,63 +1,69 @@
-// Kitaban • run in Scriptable. Only the three widget files are managed.
-const names = ["Kitaban-Prayers.js","Kitaban-Moon.js","Kitaban-Clock.js"]
-const url = "https://ttchyc7z6k-eng.github.io/prayer-fathilah-test/official/widgets/release.json"
+// Kitaban Update • updates the official widgets and an existing Prayer Sundial.
+const names = ["Kitaban-Prayers.js","Kitaban-Moon.js","Kitaban-Clock.js"];
+const legacy = "Prayer Sundial.js";
+const url = "https://ttchyc7z6k-eng.github.io/prayer-fathilah-test/official/widgets/release.json";
 async function update(){
-  if (!config.runsInApp) throw Error("Open Scriptable and run Kitaban-Update.")
-  const req = new Request(url+"?check="+Date.now())
-  req.timeoutInterval = 25
-  const pack = await req.loadJSON()
-  if(req.response.statusCode!==200 || pack.format!=="kitaban-widgets-1" || !pack.files) throw Error("Invalid download. No changes made.")
-  for (const name of names){
-    const code = pack.files[name]
-    if(typeof code!=="string" || !code.includes("Script.setWidget(w)") || !code.trim().endsWith("Script.complete();") || code.length<4000 || code.length>2000000) throw Error("Incomplete release. No changes made.")
+  if(!config.runsInApp) throw Error("Open Scriptable and run Kitaban-Update.");
+  const req = new Request(url+"?check="+Date.now());
+  req.timeoutInterval=25;
+  const pack=await req.loadJSON();
+  if(req.response.statusCode!==200||pack.format!=="kitaban-widgets-1"||!pack.files) throw Error("Invalid download. No changes made.");
+  for(const name of names){
+    const code=pack.files[name];
+    if(typeof code!=="string"||!code.includes("Script.setWidget(w)")||!code.trim().endsWith("Script.complete();")||code.length<4000||code.length>2000000) throw Error("Incomplete release. No changes made.");
   }
-  const fm=FileManager.iCloud()
-  const root=fm.documentsDirectory(), changed=[]
-  for (const name of names){
-    const path=fm.joinPath(root,name)
-    let old=null
-    if(fm.fileExists(path)){
-      await fm.downloadFileFromiCloud(path)
-      old=fm.readString(path)
-      if(typeof old!=="string")throw Error("Could not read "+name)
-      if(old.trim()===pack.files[name].trim() || old.trim().endsWith("\n"+pack.files[name].trim()))continue
-    }
-    changed.push({name,path,old})
+  const cloud=FileManager.iCloud(),local=FileManager.local();
+  const stores=[{fm:cloud,root:cloud.documentsDirectory(),label:"iCloud",cloud:true},{fm:local,root:local.documentsDirectory(),label:"local",cloud:false}];
+  const changed=[],checked=[],seen=new Set();
+  const icon="// Variables used by Scriptable.\n// icon-color: deep-green; icon-glyph: sun;\n";
+  async function plan(store,name,code,onlyExisting=false){
+    const path=store.fm.joinPath(store.root,name);
+    if(seen.has(path))return;
+    seen.add(path);
+    let old=null;
+    if(store.fm.fileExists(path)){
+      if(store.cloud)await store.fm.downloadFileFromiCloud(path);
+      old=store.fm.readString(path);
+      if(typeof old!=="string")throw Error("Could not read "+name);
+    }else if(onlyExisting)return;
+    checked.push(name+" ("+store.label+")");
+    if(old!==null&&(old.trim()===code.trim()||old.trim().endsWith("\n"+code.trim())))return;
+    changed.push({store,name,path,old,code});
   }
-  if(!changed.length)return "All three files verified in iCloud Drive / Scriptable.\nRelease "+pack.version
-  const folder=fm.joinPath(root,"Kitaban Backups/"+Date.now())
-  const hasOld=changed.some(x=>x.old!==null)
-  if(hasOld){
-    fm.createDirectory(folder,true)
+  for(const name of names)await plan(stores[0],name,pack.files[name]);
+  for(const store of stores)await plan(store,legacy,icon+pack.files["Kitaban-Clock.js"],true);
+  const stamp=Date.now();
+  for(const x of changed){
+    if(x.old===null)continue;
+    const fm=x.store.fm,folder=fm.joinPath(x.store.root,"Kitaban Backups/"+stamp);
+    if(!fm.fileExists(folder))fm.createDirectory(folder,true);
+    const backup=fm.joinPath(folder,x.name+".bak");
+    fm.writeString(backup,x.old);
+    if(fm.readString(backup)!==x.old)throw Error("Backup failed. No changes made.");
+  }
+  const started=[];
+  try{
     for(const x of changed){
-      if(x.old===null)continue
-      const backup=fm.joinPath(folder,x.name+".bak")
-      fm.writeString(backup,x.old)
-      if(fm.readString(backup)!==x.old)throw Error("Backup failed. No changes made.")
-    }
-  }
-  const started=[]
-  try {
-    for(const x of changed){
-      started.push(x)
-      fm.writeString(x.path,pack.files[x.name])
-      if(fm.readString(x.path)!==pack.files[x.name])throw Error("Write failed.")
+      started.push(x);
+      x.store.fm.writeString(x.path,x.code);
+      if(x.store.fm.readString(x.path)!==x.code)throw Error("Write failed.");
     }
   }catch(e){
-    let failed=false
+    let failed=false;
     for(const x of started.reverse()){
       try{
-        if(x.old!==null)fm.writeString(x.path,x.old)
-        else if(fm.fileExists(x.path))fm.remove(x.path)
+        if(x.old!==null)x.store.fm.writeString(x.path,x.old);
+        else if(x.store.fm.fileExists(x.path))x.store.fm.remove(x.path);
       }catch(_){failed=true}
     }
-    throw Error(failed?"Restore failed. Check Kitaban Backups.":"Update failed. Changes rolled back.")
+    throw Error(failed?"Restore failed. Check Kitaban Backups.":"Update failed. Changes rolled back.");
   }
-  return "Release "+pack.version+" verified in iCloud Drive / Scriptable.\n"+names.join("\n")+(hasOld?"\nPrevious files saved in Kitaban Backups.":"")
+  const migrated=checked.some(x=>x.startsWith(legacy+" "));
+  return "Release "+pack.version+"\n"+(migrated?"Prayer Sundial updated in place.":"No existing Prayer Sundial script found.")+"\n"+checked.join("\n");
 }
-const notice=new Alert()
-notice.title="Kitaban Widgets"
-try {notice.message=await update()}catch(e){notice.message=String(e.message||e)}
-notice.addAction("OK")
-await notice.presentAlert()
-Script.complete()
+const notice=new Alert();
+notice.title="Kitaban Widgets";
+try{notice.message=await update()}catch(e){notice.message=String(e.message||e)}
+notice.addAction("OK");
+await notice.presentAlert();
+Script.complete();

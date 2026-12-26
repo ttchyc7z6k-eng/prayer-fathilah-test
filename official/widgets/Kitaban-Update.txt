@@ -1,6 +1,5 @@
-// Kitaban Update • updates the official widgets and an existing Prayer Sundial.
-const names = ["Kitaban-Prayers.js","Kitaban-Moon.js","Kitaban-Clock.js"];
-const legacy = "Prayer Sundial.js";
+// Kitaban Update • prayer and moon widgets only. Sundial is completely independent.
+const names = ["Kitaban-Prayers.js","Kitaban-Moon.js"];
 const url = "https://ttchyc7z6k-eng.github.io/prayer-fathilah-test/official/widgets/release.json";
 async function update(){
   if(!config.runsInApp) throw Error("Open Scriptable and run Kitaban-Update.");
@@ -12,10 +11,9 @@ async function update(){
     const code=pack.files[name];
     if(typeof code!=="string"||!code.includes("Script.setWidget(w)")||!code.trim().endsWith("Script.complete();")||code.length<4000||code.length>2000000) throw Error("Incomplete release. No changes made.");
   }
-  const cloud=FileManager.iCloud(),local=FileManager.local();
-  const stores=[{fm:cloud,root:cloud.documentsDirectory(),label:"iCloud",cloud:true},{fm:local,root:local.documentsDirectory(),label:"local",cloud:false}];
+  const cloud=FileManager.iCloud();
+  const stores=[{fm:cloud,root:cloud.documentsDirectory(),label:"iCloud",cloud:true}];
   const changed=[],checked=[],seen=new Set();
-  const icon="// Variables used by Scriptable.\n// icon-color: deep-green; icon-glyph: sun;\n";
   async function plan(store,name,code,onlyExisting=false){
     const path=store.fm.joinPath(store.root,name);
     if(seen.has(path))return;
@@ -31,7 +29,6 @@ async function update(){
     changed.push({store,name,path,old,code});
   }
   for(const name of names)await plan(stores[0],name,pack.files[name]);
-  for(const store of stores)await plan(store,legacy,icon+pack.files["Kitaban-Clock.js"],true);
   const stamp=Date.now();
   for(const x of changed){
     if(x.old===null)continue;
@@ -58,8 +55,7 @@ async function update(){
     }
     throw Error(failed?"Restore failed. Check Kitaban Backups.":"Update failed. Changes rolled back.");
   }
-  const migrated=checked.some(x=>x.startsWith(legacy+" "));
-  return "Release "+pack.version+"\n"+(migrated?"Prayer Sundial updated in place.":"No existing Prayer Sundial script found.")+"\n"+checked.join("\n");
+  return "Release "+pack.version+"\n"+checked.join("\n");
 }
 const notice=new Alert();
 notice.title="Kitaban Widgets";

@@ -3,10 +3,10 @@ const http=require('node:http');
 const {createHash,createECDH}=require('node:crypto');
 const {DatabaseSync}=require('node:sqlite');
 const {eventList,events}=require('./prayer-engine.cjs');
-const webpush=require('web-push');
 const {forecastEvent}=require('./moon-engine.cjs');
 const {eclipseEvents}=require('./eclipse-engine.cjs');
 const {checkOffice,officePayload}=require('./office-engine.cjs');
+const {fetchRelease,releasePayload}=require('./release-engine.cjs');
 const WINDOW=90000;
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const topic=s=>hash(s).slice(0,32);
@@ -38,7 +38,7 @@ function readBody(req){
   req.on('end',()=>{try{resolve(JSON.parse(Buffer.concat(chunks).toString()))}catch{reject(bad('Invalid JSON'))}});req.on('error',reject);
  });
 }
-function makeService({dbPath='kitaban.sqlite',origin,publicKey,send,now=Date.now,log=console.error,maxDevices=10000,officeProvider=checkOffice,productionLimits=false}){
+function makeService({dbPath='kitaban.sqlite',origin,publicKey,send,now=Date.now,log=console.error,maxDevices=10000,officeProvider=checkOffice,releaseProvider=fetchRelease,productionLimits=false}){
  if(!origin||!publicKey||typeof send!=='function')throw Error('Missing service configuration');
  const db=new DatabaseSync(dbPath);
  db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
@@ -50,10 +50,12 @@ function makeService({dbPath='kitaban.sqlite',origin,publicKey,send,now=Date.now
  const put=db.prepare('INSERT INTO devices (id,endpoint,subscription,prefs,created,updated) VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET endpoint=excluded.endpoint,subscription=excluded.subscription,prefs=excluded.prefs,updated=excluded.updated');
  const claim=db.prepare('INSERT OR IGNORE INTO deliveries (device,event,at) VALUES (?,?,?)');
  const unclaim=db.prepare('DELETE FROM deliveries WHERE device=? AND event=?');
+ const releaseQuery=db.prepare('SELECT version,firstSeen FROM official_release WHERE slot=1');
+ const saveRelease=db.prepare('INSERT OR REPLACE INTO official_release VALUES(1,?,?)');
  const list=db.prepare('SELECT * FROM devices');
  const cleanup=db.prepare('DELETE FROM deliveries WHERE at<?');
  const lastTest=db.prepare('UPDATE devices SET last_test=? WHERE id=? AND last_test<=?');
- let running=false,forecastRunning=false,lastForecast=0,officeRunning=false,lastOffice=0;
+ let running=false,forecastRunning=false,lastForecast=0,officeRunning=false,lastOffice=0,releaseRunning=false,lastRelease=0;
  // Bound new enrollments and explicit test pushes to reduce public API abuse.
  // Existing registered devices may still synchronize without consuming enrollment budget.
  const quotas={registration:[],test:[]};
@@ -102,49 +104,27 @@ function makeService({dbPath='kitaban.sqlite',origin,publicKey,send,now=Date.now
   }catch{log('Office announcement source unavailable or unverified')}
   finally{officeRunning=false}
  }
- const releaseQuery=db.prepare('SELECT version,firstSeen FROM official_release WHERE slot=1');
- const saveRelease=db.prepare('INSERT OR REPLACE INTO official_release VALUES(1,?,?)');
- let polling=false,nextPoll=0;
- async function checkRelease(){
-  if(polling||now()<nextPoll)return;
-  polling=true;nextPoll=now()+60000;
+ // A published release is sent once per existing subscription. A preview manifest
+ // is never eligible, and deduplication is persisted across server restarts.
+ async function scheduleReleases(){
+  if(releaseRunning||now()-lastRelease<300000)return;releaseRunning=true;lastRelease=now();
   try{
-   const base='https://ttchyc7z6k-eng.github.io/prayer-fathilah-test/official/';
-   const read=async file=>{
-    const r=await fetch(base+file+'?releaseCheck='+Math.floor(now()/60000),{redirect:'error',signal:AbortSignal.timeout(12000),cache:'no-store'});
-    if(!r.ok)throw Error('fetch');
-    return r.text();
-   };
-   const sw=await read('sw.js');
-   const version=/^const RELEASE='(\d{1,4}\.\d{1,4}\.\d{1,4})'/.exec(sw)?.[1];
-   if(!version)return;
-   const score=v=>v.split('.').reduce((n,x)=>n*10000+Number(x),0);
-   const old=releaseQuery.get();
-   if(score(version)<score(old?.version||'22.1.3'))return;
-   if(!old||score(version)>score(old.version)){
-    if(!(await read('index.html')).includes('<footer dir="ltr">v'+version+'</footer>'))return;
-    saveRelease.run(version,now());
-    console.log('Official release verified v'+version);
-   }
-   const start=releaseQuery.get().firstSeen;
-   if(now()-start>=86400000)return;
-   const id='release-'+version;
-   const rows=list.all().filter(r=>r.created<=start);
-   let i=0;
-   const counts={accepted:0,retry:0,expired:0,failed:0};
-   await Promise.all(Array.from({length:Math.min(6,rows.length)},async()=>{
+   const r=await releaseProvider(now());if(!r)return;
+   const old=releaseQuery.get(),score=v=>v.split('.').reduce((n,x)=>n*10000+Number(x),0);
+   if(old&&score(r.version)<score(old.version))return;
+   if(!old||old.version!==r.version)saveRelease.run(r.version,now());
+   const rows=list.all().filter(row=>row.created<=r.published);let i=0;
+   await Promise.all(Array.from({length:Math.min(10,rows.length)},async()=>{
     while(i<rows.length){
-     const row=get.get(rows[i++].id);
-     if(!row||row.created>start||!claim.run(row.id,id,now()).changes)continue;
-     const ar=JSON.parse(row.prefs).lang==='ar';
-     const result=await deliver(row,{id,title:ar?'كتابًا موقوتًا':'Kitaban Mawquta',body:(ar?'يوجد تحديث، الإصدار ':'Update available: ')+'v'+version,view:'home'},86400);
-     counts[result]++;
-     if(result==='retry')unclaim.run(row.id,id);
+     const row=rows[i++],cur=get.get(row.id);if(!cur||cur.created>r.published)continue;
+     const payload=releasePayload(r,JSON.parse(cur.prefs).lang);
+     if(!claim.run(cur.id,payload.id,now()).changes)continue;
+     const result=await deliver(cur,payload,86400);
+     if(result==='retry'&&get.get(cur.id))unclaim.run(cur.id,payload.id);
     }
    }));
-   if(!old||old.version!==version||Object.values(counts).some(Boolean))console.log('Release push v'+version+' '+JSON.stringify(counts));
-  }catch{log('Official release check failed')}
-  finally{polling=false}
+  }catch{log('Release summary unavailable or unverified')}
+  finally{releaseRunning=false}
  }
  async function scheduleOnce(){
   if(running)return;running=true;
@@ -168,7 +148,7 @@ function makeService({dbPath='kitaban.sqlite',origin,publicKey,send,now=Date.now
  function json(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(body))}
  const server=http.createServer(async(req,res)=>{
   try{
-   if(req.method==='GET'&&req.url==='/health')return json(res,200,{ok:true,version:'22.1.3',release:releaseQuery.get()?.version||null});
+   if(req.method==='GET'&&req.url==='/health')return json(res,200,{ok:true,version:'22.2.0',release:releaseQuery.get()?.version||null});
    if(req.headers.origin!==origin)throw bad('Origin not allowed',403);
    res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Vary','Origin');
    res.setHeader('Access-Control-Allow-Methods','GET, PUT, POST, DELETE, OPTIONS');
@@ -202,9 +182,10 @@ function makeService({dbPath='kitaban.sqlite',origin,publicKey,send,now=Date.now
    throw bad('Not found',404);
   }catch(e){if(!res.headersSent&&!res.destroyed)json(res,e.status||500,{error:e.status?e.message:'Service error'});if(!e.status)log('Request failed')}
  });
- return {server,db,checkRelease,scheduleOnce,scheduleForecasts,scheduleOffice};
+ return {server,db,scheduleOnce,scheduleForecasts,scheduleOffice,scheduleReleases};
 }
 function configuration(){
+ const webpush=require('web-push');
  const {KITABAN_APP_ORIGIN:origin,VAPID_PUBLIC_KEY:publicKey,VAPID_PRIVATE_KEY:privateKey,VAPID_SUBJECT:subject}=process.env;
  if(!origin||!publicKey||!privateKey||!subject)throw Error('Set KITABAN_APP_ORIGIN, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT');
  webpush.setVapidDetails(subject,publicKey,privateKey);
@@ -222,7 +203,7 @@ if(require.main===module){
  }
  process.umask(0o077);
  const service=makeService(configuration());
-  const run=()=>{service.checkRelease().catch(()=>console.error("Release check failed"));service.scheduleOnce().catch(()=>console.error('Scheduler error'));service.scheduleForecasts().catch(()=>console.error('Forecast scheduler error'));service.scheduleOffice().catch(()=>console.error('Office scheduler error'))};
+  const run=()=>{service.scheduleOnce().catch(()=>console.error('Scheduler error'));service.scheduleForecasts().catch(()=>console.error('Forecast scheduler error'));service.scheduleOffice().catch(()=>console.error('Office scheduler error'));service.scheduleReleases().catch(()=>console.error('Release scheduler error'))};
   service.server.listen(Number(process.env.PORT||8080),process.env.HOST||'127.0.0.1',()=>{console.log('Kitaban push server ready');run()});
   setInterval(run,15000);
 }

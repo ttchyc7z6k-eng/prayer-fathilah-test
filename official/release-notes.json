@@ -1,11 +1,15 @@
 {
-  "version": "23.1.3",
+  "version": "23.1.4",
   "published": true,
-  "publishedAt": "2026-12-27T03:23:15.824Z",
+  "publishedAt": "2026-12-27T04:04:07.000Z",
   "ar": [
-    "تصحيح مسار القمر وتوحيد تمثيل الشمس والقمر، قبل الكسوف وأثناءه وبعده دون قفزات أو اختفاء وهمي"
+    "تغيير «الصباح» إلى «قبل الزوال» عندما يقلّ الظل الزائد على ظل الزوال عن 2/7 من طول الشاخص",
+    "تعديل تقدير رؤية القمر من التربيع الأول إلى التربيع الأخير مع مراعاة الغيوم الكثيفة",
+    "تصحيح التحقق من إصدار المزولة عند التحديث"
   ],
   "en": [
-    "Continuous lunar motion and shared Sun/Moon positions before, during and after eclipses; eliminating artificial jumps and disappearance"
+    "Morning changes to Before solar noon when the excess shadow falls below 2/7 of the rod height",
+    "Updated Moon visibility estimates from first to last quarter, accounting for heavy cloud cover",
+    "Fixed the sundial release check during updates"
   ]
 }

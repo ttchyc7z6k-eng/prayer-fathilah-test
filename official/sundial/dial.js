@@ -121,7 +121,7 @@ function paintDial(ctx,W,H,st,view={},options={}){
  const labels=[];
  for(let h=0;h<24;h++){
   const a=hourAngle(h,st),base=P(a,.776,.022),nearTime=smooth01(1-Math.abs(signed(a-timeA))/(Math.PI/12));
-  const nearSun=sky?smooth01((.145-Math.hypot(base[0]-sky[0],base[1]-sky[1])/R)/.105)*pose.alpha:0;
+  const nearSun=sky?smooth01((.165-Math.hypot(base[0]-sky[0],base[1]-sky[1])/R)/.12)*pose.alpha:0;
   // A continuous signed displacement: never flip a numeral abruptly from
   // one side to the other while the solar globe passes across its radius.
   let sunShift=0;
@@ -156,11 +156,14 @@ function paintDial(ctx,W,H,st,view={},options={}){
   return n>1e-6?[dx/n,dy/n]:[1,0]
  }
  function moonDisk(moon,lunar,illum,sun){
-  if(moon.alt<-.004||illum<.006)return;
-  const [x,y]=skyPos(moon),r=R*.037,light=skyDirection(moon,sun);
+  if(moon.alt<-.004)return; // Keep the new Moon as a dark disc above the horizon.
+  const [x,y]=skyPos(moon),r=R*.050,light=skyDirection(moon,sun);
   ctx.save();ctx.globalAlpha=smooth01((moon.alt/RAD+.23)/1);
   ctx.translate(x,y);ctx.rotate(Math.atan2(light[1],light[0]));
-  ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fillStyle='#27332c';ctx.fill();ctx.clip();
+  const dark=illum<.006;
+  ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fillStyle=dark?'#080d10':'#27332c';ctx.fill();
+  if(dark){ctx.strokeStyle='#78827885';ctx.lineWidth=Math.max(.65,R*.003);ctx.stroke()}
+  ctx.clip();
   // The illuminated part is the correct circular/elliptic terminator for the phase fraction.
   const edge=1-2*illum;ctx.beginPath();
   for(let i=0;i<=80;i++){const yy=-1+2*i/80,xx=Math.sqrt(Math.max(0,1-yy*yy));if(!i)ctx.moveTo(r*xx,r*yy);else ctx.lineTo(r*xx,r*yy)}
@@ -181,7 +184,7 @@ function paintDial(ctx,W,H,st,view={},options={}){
  // No false vertical tether or second ground-projection dot.
  if(pose.visible&&pose.alpha>0){
   ctx.save();
-  const sr=R*.043;
+  const sr=R*.055;
   // The globe approaches the rim on the same continuous orbit and fades
   // gently at the apparent horizon. No sudden clipping or radial acceleration.
   const aligned=st.shadowExists&&!celestial?.solar?smooth01((1-Math.abs(signed(st.q-st.p.az))/RAD)/.35):0;
@@ -197,6 +200,16 @@ function paintDial(ctx,W,H,st,view={},options={}){
   }
   if(aligned>0){ctx.globalAlpha=pose.alpha*aligned;box3D(st.p.az,pose.rho,.097,.097,pose.z+.025-.0485,true)}
   ctx.restore();
+ }
+ // The enlarged display discs can overlap during an ordinary conjunction,
+ // even without a real eclipse. Preserve the dark lunar disc outside the Sun
+ // and trace its true screen position subtly over the overlap; never fake an eclipse.
+ if(celestial&&options.moon!==false&&!celestial.solar&&celestial.illum<.006&&celestial.moon.alt>=0&&sky&&pose.alpha>0){
+  const [mx,my]=skyPos(celestial.moon),mr=R*.050,sr=R*.055;
+  if(Math.hypot(mx-sky[0],my-sky[1])<mr+sr){
+   ctx.save();ctx.globalAlpha=smooth01((celestial.moon.alt/RAD+.23)/1);
+   ctx.beginPath();ctx.arc(mx,my,mr,0,TAU);ctx.strokeStyle='#69736fb0';ctx.lineWidth=Math.max(.65,R*.003);ctx.setLineDash([R*.012,R*.009]);ctx.stroke();ctx.restore();
+  }
  }
  // Always mark the exact civil hour, even when the true Sun is projected over
  // a different segment. A dark outline separates the marker from every band.

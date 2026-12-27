@@ -1,17 +1,19 @@
 {
-  "version": "23.1.0",
-  "published": true,
-  "publishedAt": "2026-12-27T01:52:59.109Z",
+  "version": "23.1.1",
+  "published": false,
+  "publishedAt": null,
   "ar": [
-    "تصحيح اتجاه الشريط في المزولة",
-    "إظهار الموقع وتوسيع قائمة المدن مع البحث",
-    "عرض الحرارة بحجم أوضح وفرق التوقيت",
-    "محاكاة القمر والكسوف والخسوف ومفتاح عرض القمر"
+    "ثبات تسمية الكسوف والخسوف الكليين طوال مراحل الظاهرة، والجزئي بحسب الموقع",
+    "تكبير المزولة والشمس والقمر",
+    "نقل الموقع إلى اليمين وإظهار الساعة الرقمية باللون الأبيض مع الثواني",
+    "إظهار قرص القمر الخافت أثناء المحاق فوق الأفق، وعرض اسم المدينة دون فرق التوقيت",
+    "تثبيت الساعة في المنتصف واختصار أسماء المواقع الطويلة إلى اسم الدولة"
   ],
   "en": [
-    "Corrected sundial ring direction",
-    "Visible location and expanded searchable city catalog",
-    "Larger live temperature and UTC offset",
-    "Moon and local eclipse visualization with compact Moon toggle"
+    "Stable local eclipse type across partial and total phases",
+    "Larger sundial, Sun and Moon",
+    "Right-aligned location and white digital time with seconds",
+    "Dark new-Moon disc above the horizon and city name without UTC offset",
+    "Fixed centered clock and compact labels for long location names"
   ]
 }

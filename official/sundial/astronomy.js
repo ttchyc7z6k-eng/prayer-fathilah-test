@@ -9,12 +9,21 @@ const pad=n=>String(n).padStart(2,'0');
 function localDate(t,z){const p=fmtParts(t,z);return p.year+'-'+pad(p.month)+'-'+pad(p.day)}
 const localHour=(t,z)=>{const p=fmtParts(t,z);return p.hour+p.minute/60+(p.second+(t%1000)/1000)/3600};
 function shiftDate(day,n){return new Date(Date.parse(day+'T00:00:00Z')+n*D).toISOString().slice(0,10)}
-function localToUTC(day,hours,zone){
- const base=Date.parse(day+'T00:00:00Z')+hours*3600000;
- let t=base;
- for(let i=0;i<6;i++){const p=fmtParts(t,zone),wall=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second),err=base-wall;if(Math.abs(err)<1000)break;t+=err;}
- return t;
+const offsetCache=new Map();
+function zoneOffset(t,zone){const p=fmtParts(t,zone);return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(t/1000)*1000}
+function offsetsFor(day,zone){const key=day+'|'+zone;if(!offsetCache.has(key)){
+ const base=Date.parse(day+'T00:00:00Z');offsetCache.set(key,[...new Set([-36,-12,12,36].map(h=>zoneOffset(base+h*3600000,zone)))]);if(offsetCache.size>800)offsetCache.delete(offsetCache.keys().next().value)
+ }return offsetCache.get(key)}
+function wallCandidates(day,hours,zone){const wall=Date.parse(day+'T00:00:00Z')+hours*3600000;
+ return offsetsFor(day,zone).map(off=>({t:wall-off,err:zoneOffset(wall-off,zone)-off})).sort((a,b)=>a.t-b.t)
 }
+function localToUTC(day,hours,zone,reference=null){
+ const candidates=wallCandidates(day,hours,zone),exact=candidates.filter(x=>Math.abs(x.err)<1000);
+ if(exact.length)return valid(reference)?exact.sort((a,b)=>Math.abs(a.t-reference)-Math.abs(b.t-reference))[0].t:exact[0].t;
+ // A spring-forward gap is advanced by exactly the transition offset, never oscillating.
+ const next=candidates.filter(x=>x.err>0).sort((a,b)=>a.err-b.err)[0];return (next||candidates[candidates.length-1]).t
+}
+function offsetLabel(t,zone){const minutes=Math.round(zoneOffset(t,zone)/M),a=Math.abs(minutes);return 'UTC'+(minutes<0?'−':'+')+Math.floor(a/60)+(a%60?':'+pad(a%60):'')}
 function solarDay(day,loc){
  const key=day+'|'+loc.lat+'|'+loc.lon+'|'+loc.zone;if(solCache.has(key))return solCache.get(key);
  const base=Date.parse(day+'T00:00:00Z'),y=+day.slice(0,4),g=TAU*(base-Date.UTC(y,0,1))/(Date.UTC(y+1,0,1)-Date.UTC(y,0,1)),sin=Math.sin,cos=Math.cos;
@@ -85,12 +94,11 @@ function stateAt(t,loc,id='sistani'){
  const unavailable=!valid(s.rise)||!valid(s.set)||!valid(a.mid);
  return {t,loc,date,a,prev,n,s,p,day,sunAbove,shadowExists,q,guide,alignment,frac,active,natural,nightThird,midnight,adhan,unavailable,night,dayNorth:s.dayNorth};
 }
-function angleAt(t,state){
- // Same equal-time orientation as the approved Sundial V0.12.2. Noon points
- // in the Sun's actual north/south direction; compass is independently fixed.
- return mod((localHour(t,state.loc.zone)-localHour(state.s.transit,state.loc.zone))*TAU/24+(state.dayNorth?0:Math.PI),TAU)
-}
-function hourAngle(h,state){return mod((h-localHour(state.s.transit,state.loc.zone))*TAU/24+(state.dayNorth?0:Math.PI),TAU)}
+// Mirror civil-time direction when the noon Sun is north of the observer.
+// Morning labels always occupy the geographic east half, evening the west.
+const timeDirection=st=>st.dayNorth?-1:1;
+function angleAt(t,state){return hourAngle(localHour(t,state.loc.zone),state)}
+function hourAngle(h,state){return mod(timeDirection(state)*(h-localHour(state.s.transit,state.loc.zone))*TAU/24+(state.dayNorth?0:Math.PI),TAU)}
 const colors={dawn:'#74949b',morning:'#ab9a62',afternoon:'#bda35e',sunset:'#b77541',maghrib:'#925d70',night1:'#4e626e',night2:'#588579',night3:'#6eaa85'};
 function bandColor(t,st){
  const s=st.s,[a,b]=[st.prev,st.a];

@@ -1,11 +1,17 @@
 {
-  "version": "23.0.3",
-  "published": true,
-  "publishedAt": "2026-12-27T01:02:21Z",
+  "version": "23.1.0",
+  "published": false,
+  "publishedAt": null,
   "ar": [
-    "اعتماد اسم المزولة للتبويب"
+    "تصحيح اتجاه الشريط في المزولة",
+    "إظهار الموقع وتوسيع قائمة المدن مع البحث",
+    "عرض الحرارة بحجم أوضح وفرق التوقيت",
+    "محاكاة القمر والكسوف والخسوف ومفتاح عرض القمر"
   ],
   "en": [
-    "Renamed the Arabic sundial tab to Al-Mizwala"
+    "Corrected sundial ring direction",
+    "Visible location and expanded searchable city catalog",
+    "Larger live temperature and UTC offset",
+    "Moon and local eclipse visualization with compact Moon toggle"
   ]
 }

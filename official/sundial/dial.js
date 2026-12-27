@@ -26,7 +26,7 @@ function paintDial(ctx,W,H,st,view={},options={}){
  function ring(a,b,lo,hi,fill,z=0){poly([...arc(a,b,hi,z),...arc(b,a,lo,z)],fill)}
  function ellipse(r,z,fill,stroke=null,lw=1){const [x,y]=C(0,0,z);ctx.beginPath();ctx.ellipse(x,y,R*r,R*r*cp,0,0,TAU);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
  function textAt(s,p,size,col,bold=true){ctx.font=(bold?'700 ':'500 ')+Math.round(size*R)+'px Arial, "DejaVu Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(s,p[0],p[1])}
- const screen=ctx,background=options.background,a0=hourAngle(0,st);
+ const screen=ctx,background=options.background,a0=hourAngle(0,st),direction=timeDirection(st);
  const staticKey=[W,H,pitch,yaw,st.date,st.loc.lat,st.loc.lon,st.loc.zone,st.a.g.ar].join('|');
  const cached=background&&background.width===W&&background.height===H&&background._dialKey===staticKey;
  const hG=clamp(.71/(Math.max(0,st.s.z)+2),.045,.355),r0=valid(st.s.z)&&st.s.z>=0?hG*st.s.z:0,compR=clamp(r0,.195,.615);
@@ -49,9 +49,9 @@ function paintDial(ctx,W,H,st,view={},options={}){
  for(let r=.014;r<.938;r+=.0045)ellipse(r,.005,null,Math.sin(r*963)>.1?'#b7c5a212':'#06150d22',R*.0007);
  const sheen=ctx.createLinearGradient(cx-R*.72,cy-R*.8,cx+R*.9,cy+R*.8);sheen.addColorStop(0,'#c9cda009');sheen.addColorStop(.29,'#d4e3bf13');sheen.addColorStop(.52,'#b9d3b200');sheen.addColorStop(1,'#00000025');ellipse(.937,.006,sheen);
  // Even 24-hour increments, coloured astronomical bands, special ticks.
- const bs=bands(st);let run=0;for(let i=1;i<=bs.length;i++){if(i===bs.length||bs[i].c!==bs[run].c){ring(a0+bs[run].h*TAU/24,a0+(bs[i-1].h+1/12)*TAU/24+.003,.827,.932,bs[run].c,.007);run=i}}
+ const bs=bands(st);let run=0;for(let i=1;i<=bs.length;i++){if(i===bs.length||bs[i].c!==bs[run].c){ring(a0+direction*bs[run].h*TAU/24,a0+direction*((bs[i-1].h+1/12)*TAU/24+.003),.827,.932,bs[run].c,.007);run=i}}
  ellipse(.827,.008,null,'#e2c78a',R*.003);ellipse(.932,.008,null,'#f2d497',R*.003);
- for(let i=0;i<48;i++){const a=a0+i*TAU/48,hour=i%2===0;line([P(a,hour?.83:.887,.012),P(a,.93,.012)],hour?'#f3dfb3dd':'#f3dfb380',R*(hour?.0032:.0017))}
+ for(let i=0;i<48;i++){const a=a0+direction*i*TAU/48,hour=i%2===0;line([P(a,hour?.83:.887,.012),P(a,.93,.012)],hour?'#f3dfb3dd':'#f3dfb380',R*(hour?.0032:.0017))}
  const special=[st.prev,st.a,st.n].flatMap(q=>[[q.s.f,'#bfe4ec',.004],[q.s.rise,'#fff0cc',.005],[q.s.set,'#ffe2a7',.005],[q.s.mg,'#c7a5e5',.004],[q.third,'#fff4d5',.006],[q.last,'#fff4d5',.006],[q.mid,'#ff9b3d',.013]]);
  const used=new Set();for(const [t,c,lw] of special){if(!valid(t)||localDate(t,st.loc.zone)!==st.date)continue;const a=angleAt(t,st),key=Math.round(a*1000)+'|'+c;if(used.has(key))continue;used.add(key);line([P(a,.829,.013),P(a,.932,.013)],c,R*lw)}
  if(compR>0){const gr=ctx.createRadialGradient(cx-R*.12,cy-R*.12,0,cx,cy,R*compR);gr.addColorStop(0,'#75754c');gr.addColorStop(1,'#49563e');ellipse(compR,.009,gr,'#b1a77c77',R*.003)}
@@ -66,7 +66,7 @@ function paintDial(ctx,W,H,st,view={},options={}){
  const activeRing=st.sunAbove&&st.t>=st.s.transit&&st.frac!==null?[0,2,4,6,7,14].filter(x=>x<=st.frac).pop():null;
  if(activeRing!==null){const rad=r0+hG*activeRing/7;if(rad>=.003&&rad<=.805){ctx.save();ctx.shadowColor='#92f1d3';ctx.shadowBlur=R*.025;ellipse(rad,.011,null,'#91efd2',R*.006);ctx.restore()}}
  // Physically computed ground shadow, clipped by the plate itself.
- if(st.shadowExists){
+ if(st.shadowExists&&st.celestial?.solar?.activeKind!=='total'){
   const a=st.guide.shadowAz,L=hG*st.p.shadow,tip=Math.min(.923,L),w=.025;
   ctx.save();const [x,y]=C(0,0,.014);ctx.beginPath();ctx.ellipse(x,y,R*.935,R*.935*cp,0,0,TAU);ctx.clip();
   poly([P(a-Math.PI/2,w,.014),P(a,tip,.014),P(a+Math.PI/2,w,.014)],st.alignment==='shadow'?'#47ece7dd':'#030e0bc9');
@@ -114,13 +114,13 @@ function paintDial(ctx,W,H,st,view={},options={}){
  for(const {i} of sides.sort((a,b)=>a.y-b.y)){const shade=Math.pow(.5+.5*Math.cos(i*TAU/44-.8),2.8),v=Math.round(72+182*shade);poly([bottom[i],bottom[i+1],top[i+1],top[i]],'rgb('+v+','+Math.round(v*.76)+','+Math.round(v*.39)+')')}
  const [gx,gy]=C(0,0,hG+.024),cap=ctx.createRadialGradient(gx-R*.006,gy-R*.006,0,gx,gy,R*stem);cap.addColorStop(0,'#fffce0');cap.addColorStop(.38,'#ffdf91');cap.addColorStop(1,'#9a6a2c');poly(top,cap,'#f4c97a',R*.0017);
  // One independent, high-contrast time point on the coloured civil-hour ring.
- const timeA=mod(a0+localHour(st.t,st.loc.zone)*TAU/24,TAU),markerRadius=.881,dot=P(timeA,markerRadius,.023);
+ const timeA=angleAt(st.t,st),markerRadius=.881,dot=P(timeA,markerRadius,.023);
  const pose=solarPose(st),sky=pose.visible?P(st.p.az,pose.rho,pose.z+.025):null;
  // Every hour remains legible; only its radial label position changes. The
  // tick and the time point remain fixed on their correct civil-time angles.
  const labels=[];
  for(let h=0;h<24;h++){
-  const a=mod(a0+h*TAU/24,TAU),base=P(a,.776,.022),nearTime=smooth01(1-Math.abs(signed(a-timeA))/(Math.PI/12));
+  const a=hourAngle(h,st),base=P(a,.776,.022),nearTime=smooth01(1-Math.abs(signed(a-timeA))/(Math.PI/12));
   const nearSun=sky?smooth01((.145-Math.hypot(base[0]-sky[0],base[1]-sky[1])/R)/.105)*pose.alpha:0;
   // A continuous signed displacement: never flip a numeral abruptly from
   // one side to the other while the solar globe passes across its radius.
@@ -148,6 +148,35 @@ function paintDial(ctx,W,H,st,view={},options={}){
   }
   ctx.restore()
  }
+ const celestial=st.celestial||null;
+ // Compute the sky orientation using the SAME view transform as the whole dial.
+ const skyPos=obj=>P(obj.az,1.086*Math.cos(obj.alt),1.086*Math.sin(obj.alt)+.025);
+ function skyDirection(from,to){
+  const a=skyPos(from),b=skyPos(to),dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy);
+  return n>1e-6?[dx/n,dy/n]:[1,0]
+ }
+ function moonDisk(moon,lunar,illum,sun){
+  if(moon.alt<-.004||illum<.006)return;
+  const [x,y]=skyPos(moon),r=R*.037,light=skyDirection(moon,sun);
+  ctx.save();ctx.globalAlpha=smooth01((moon.alt/RAD+.23)/1);
+  ctx.translate(x,y);ctx.rotate(Math.atan2(light[1],light[0]));
+  ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fillStyle='#27332c';ctx.fill();ctx.clip();
+  // The illuminated part is the correct circular/elliptic terminator for the phase fraction.
+  const edge=1-2*illum;ctx.beginPath();
+  for(let i=0;i<=80;i++){const yy=-1+2*i/80,xx=Math.sqrt(Math.max(0,1-yy*yy));if(!i)ctx.moveTo(r*xx,r*yy);else ctx.lineTo(r*xx,r*yy)}
+  for(let i=80;i>=0;i--){const yy=-1+2*i/80,xx=edge*Math.sqrt(Math.max(0,1-yy*yy));ctx.lineTo(r*xx,r*yy)}
+  ctx.closePath();const gr=ctx.createRadialGradient(r*.24,-r*.30,r*.03,0,0,r);gr.addColorStop(0,'#fffbe4');gr.addColorStop(.66,'#d7d6c6');gr.addColorStop(1,'#929e98');ctx.fillStyle=gr;ctx.fill();ctx.clip();
+  const craters=[[-.32,-.32,.27],[.30,-.15,.19],[.05,.30,.25],[.48,.34,.14],[-.43,.29,.13],[-.01,-.50,.13]];
+  for(const [a,b,c] of craters){ctx.beginPath();ctx.arc(a*r,b*r,c*r,0,TAU);ctx.fillStyle='#596f7242';ctx.fill()}
+  ctx.restore();
+  if(lunar){
+   const v=skyDirection(moon,lunar.shadow);
+   ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.clip();
+   ctx.beginPath();ctx.arc(x+v[0]*lunar.dist*r,y+v[1]*lunar.dist*r,r*lunar.radius,0,TAU);
+   const g=ctx.createRadialGradient(x-r*.25,y-r*.32,0,x,y,r*1.2);g.addColorStop(0,lunar.activeKind==='total'?'#c26035':'#703e32');g.addColorStop(1,lunar.activeKind==='total'?'#522019':'#1c1a19');ctx.fillStyle=g;ctx.fill();ctx.restore();
+  }
+ }
+ if(celestial&&options.moon!==false&&!celestial.solar)moonDisk(celestial.moon,celestial.lunar,celestial.illum,celestial.sun);
  // The natural solar globe is separate from the single civil-time point.
  // No false vertical tether or second ground-projection dot.
  if(pose.visible&&pose.alpha>0){
@@ -155,8 +184,17 @@ function paintDial(ctx,W,H,st,view={},options={}){
   const sr=R*.043;
   // The globe approaches the rim on the same continuous orbit and fades
   // gently at the apparent horizon. No sudden clipping or radial acceleration.
-  const aligned=st.shadowExists?smooth01((1-Math.abs(signed(st.q-st.p.az))/RAD)/.35):0;
-  if(aligned<1)sphere(...sky,sr,true,pose.alpha*(1-aligned));
+  const aligned=st.shadowExists&&!celestial?.solar?smooth01((1-Math.abs(signed(st.q-st.p.az))/RAD)/.35):0;
+  if(celestial?.solar?.activeKind==='total'){
+   const halo=ctx.createRadialGradient(sky[0],sky[1],sr*.97,sky[0],sky[1],sr*2.25);halo.addColorStop(0,'#fff6d9a0');halo.addColorStop(.14,'#fff3c970');halo.addColorStop(.45,'#f5d8a52b');halo.addColorStop(1,'#f5d8a500');
+   ctx.save();ctx.globalAlpha=pose.alpha;ctx.beginPath();ctx.arc(...sky,sr*2.25,0,TAU);ctx.fillStyle=halo;ctx.fill();ctx.beginPath();ctx.arc(...sky,sr,0,TAU);ctx.fillStyle='#10171a';ctx.fill();ctx.restore();
+  }else if(aligned<1)sphere(...sky,sr,true,pose.alpha*(1-aligned));
+  if(celestial?.solar){const e=celestial.solar,v=skyDirection(celestial.sun,celestial.moon);
+   ctx.save();ctx.globalAlpha=pose.alpha;ctx.beginPath();ctx.arc(...sky,sr,0,TAU);ctx.clip();
+   ctx.beginPath();ctx.arc(sky[0]+v[0]*e.dist*sr,sky[1]+v[1]*e.dist*sr,e.radius*sr,0,TAU);
+   ctx.fillStyle='#10171a';ctx.fill();ctx.restore();
+   if(e.activeKind==='total'){ctx.save();ctx.strokeStyle='#ffe6b0';ctx.shadowColor='#ffb963';ctx.shadowBlur=R*.026;ctx.lineWidth=R*.003;ctx.beginPath();ctx.arc(...sky,sr*1.03,0,TAU);ctx.stroke();ctx.restore()}
+  }
   if(aligned>0){ctx.globalAlpha=pose.alpha*aligned;box3D(st.p.az,pose.rho,.097,.097,pose.z+.025-.0485,true)}
   ctx.restore();
  }

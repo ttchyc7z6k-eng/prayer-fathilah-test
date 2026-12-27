@@ -12,7 +12,7 @@
  }
  function syncPrefs(force=false){
   regular.textContent=prefs.lang==='en'?'Prayer times':'مواقيت الصلاة';
-  sun.textContent=prefs.lang==='en'?'Sundial':'الساعة الشمسية';
+  sun.textContent=prefs.lang==='en'?'Sundial':'المزولة';
   const next=snapshot(),sig=JSON.stringify(next);
   if(ready&&(force||lastState!==sig)){lastState=sig;send('kitaban:state',{prefs:next})}
  }

@@ -1,15 +1,11 @@
 {
-  "version": "23.0.2",
-  "published": true,
-  "publishedAt": "2026-12-27T00:54:07Z",
+  "version": "23.0.3",
+  "published": false,
+  "publishedAt": null,
   "ar": [
-    "حركة شمسية سلسة بمسار فلكي ثابت أثناء المحاكاة والسحب",
-    "تحسين انسيابية الظل والمؤشر وإزاحة الأرقام",
-    "تسمية تبويب المزولة بالساعة الشمسية"
+    "اعتماد اسم المزولة للتبويب"
   ],
   "en": [
-    "Smooth solar motion along the astronomical path during simulation and scrubbing",
-    "Smoother shadow, time marker and numeral movement",
-    "Renamed the sundial tab"
+    "Renamed the Arabic sundial tab to Al-Mizwala"
   ]
 }

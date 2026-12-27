@@ -1,19 +1,15 @@
 {
-  "version": "23.0.1",
-  "published": true,
-  "publishedAt": "2026-12-27T00:21:32Z",
+  "version": "23.0.2",
+  "published": false,
+  "publishedAt": null,
   "ar": [
-    "دمج مزولة الشمس وضحاها في الواجهة الرئيسية",
-    "محاكاة المسار الطبيعي للشمس ونقطة زمنية واضحة مع إزاحة الأرقام",
-    "تصحيح قراءة الظل قبل الزوال وتلوين الحالات الفلكية",
-    "تبسيط المحاكاة ونقل اختيار المرجع إلى أسفل المزولة",
-    "إصلاح بيانات إعلان التحديث"
+    "حركة شمسية سلسة بمسار فلكي ثابت أثناء المحاكاة والسحب",
+    "تحسين انسيابية الظل والمؤشر وإزاحة الأرقام",
+    "تسمية تبويب المزولة بالساعة الشمسية"
   ],
   "en": [
-    "Integrated Shams Wa Duha sundial on the home page",
-    "Natural solar path, clear time marker and moving hour labels",
-    "Correct morning shadow readout and astronomical status colours",
-    "Simplified simulation and relocated authority selector",
-    "Corrected update announcement metadata"
+    "Smooth solar motion along the astronomical path during simulation and scrubbing",
+    "Smoother shadow, time marker and numeral movement",
+    "Renamed the sundial tab"
   ]
 }

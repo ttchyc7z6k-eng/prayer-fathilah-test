@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101c16"><meta name="apple-mobile-web-app-capable" content="yes"><title>الشمس وضحاها</title>
-<meta name="shams-release" content="1.0.2"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<meta name="shams-release" content="1.0.3"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
 <style>
 :root{color-scheme:dark;--bg:#101c16;--panel:#14291e;--gold:#e9cd92;--line:#bfa16a80;--ink:#f4e8c9;--muted:#b4c8b7;--cyan:#9cf1df;--orange:#ffa668}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,"Noto Sans Arabic",Arial,sans-serif}body{min-height:100dvh}button,input,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}main{width:min(100%,590px);margin:auto;padding:max(7px,env(safe-area-inset-top)) 9px max(15px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at center 33%,#1a3325,#101c16 68%);min-height:100dvh;display:flex;flex-direction:column}
@@ -61,7 +61,7 @@ html.embedded,html.embedded body,html.embedded main{min-height:0}html.embedded m
 
  <div id="notice" class="notice" hidden></div>
  <button type="button" class="reference" id="marjaBtn" aria-haspopup="dialog" aria-controls="homeMarjaDialog"><span id="marjaCaption"></span><b aria-hidden="true">⌄</b></button>
- <footer class="foot"><strong class="logoDir">الشمس وضحاها</strong><small data-ar="فكرة وتطوير: يوسف العبدالمحسن" data-en="Idea & development: Yousef Alabdulmuhsen"></small><div class="version"><span>V1.0.2</span><button id="refresh" aria-label="تحديث">↻</button></div></footer>
+ <footer class="foot"><strong class="logoDir">الشمس وضحاها</strong><small data-ar="فكرة وتطوير: يوسف العبدالمحسن" data-en="Idea & development: Yousef Alabdulmuhsen"></small><div class="version"><span>V1.0.3</span><button id="refresh" aria-label="تحديث">↻</button></div></footer>
 </main>
 <dialog id="locationDialog"><button class="close" aria-label="إغلاق">×</button><h2 data-ar="الموقع" data-en="Location"></h2><button class="control primary" id="gps" data-ar="تحديد موقعي تلقائيًا" data-en="Use my location"></button><label class="label" data-ar="اختيار مدينة" data-en="Choose a city"></label><select class="control" id="city"></select><button class="control" id="applyCity" data-ar="اعتماد المدينة" data-en="Use city"></button><label class="label" data-ar="إحداثيات يدوية" data-en="Manual coordinates"></label><div class="row"><input class="control mono" id="lat" type="number" min="-90" max="90" step="any" placeholder="Latitude" aria-label="Latitude"><input class="control mono" id="lon" type="number" min="-180" max="180" step="any" placeholder="Longitude" aria-label="Longitude"></div><label class="label" data-ar="المنطقة الزمنية" data-en="Time zone"></label><input class="control mono" id="zone" list="zones" autocomplete="off" aria-label="Time zone"><datalist id="zones"></datalist><button class="control" id="applyManual" data-ar="اعتماد الإحداثيات" data-en="Use coordinates"></button><div id="locationStatus" role="status"></div></dialog>
 <dialog id="settingsDialog"><button class="close" aria-label="إغلاق">×</button><h2 data-ar="الإعدادات" data-en="Settings"></h2><label class="label" data-ar="اللغة" data-en="Language"></label><select class="control" id="lang"><option value="ar">العربية</option><option value="en">English</option></select><label class="label" data-ar="المرجع الفقهي" data-en="Religious authority"></label><select class="control" id="marja"></select><p id="sourceNote"></p><label class="label" data-ar="تعديل التاريخ الهجري (من اليوم)" data-en="Hijri adjustment (from today)"></label><select class="control" id="hijriOffset"><option>-2</option><option>-1</option><option value="0">0</option><option value="1">+1</option><option value="2">+2</option></select><button class="control" id="resetView" data-ar="استعادة زاوية الرؤية الأصلية" data-en="Reset view angle"></button></dialog>
@@ -214,10 +214,10 @@ function bands(st){
 const smooth01=x=>{const v=clamp(x);return v*v*(3-2*v)};
 function solarPose(st){
  const altitude=st.p.alt/RAD;
- // Retain the true three-dimensional direction. Only visual distance changes,
- // so near the horizon the globe travels beyond the bezel before setting.
- const distance=.881+.205*smooth01((12-altitude)/12);
- return {visible:altitude>-.833,altitude,distance,rho:distance*Math.cos(st.p.alt),z:distance*Math.sin(st.p.alt),alpha:smooth01((altitude+.833)/.95)};
+ // A fixed-radius celestial sphere: no artificial change in solar speed.
+ // Its horizontal projection grows naturally as the Sun approaches the horizon.
+ const distance=1.086;
+ return {visible:altitude>-.833,altitude,distance,rho:distance*Math.cos(st.p.alt),z:distance*Math.sin(st.p.alt),alpha:smooth01((altitude+.833)/1.25)};
 }
 function paintDial(ctx,W,H,st,view={},options={}){
  const pitch=clamp(view.pitch??24,7,65)*RAD,yaw=-(view.heading??0)*RAD,cs=Math.cos(yaw),sn=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
@@ -230,6 +230,12 @@ function paintDial(ctx,W,H,st,view={},options={}){
  function ring(a,b,lo,hi,fill,z=0){poly([...arc(a,b,hi,z),...arc(b,a,lo,z)],fill)}
  function ellipse(r,z,fill,stroke=null,lw=1){const [x,y]=C(0,0,z);ctx.beginPath();ctx.ellipse(x,y,R*r,R*r*cp,0,0,TAU);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
  function textAt(s,p,size,col,bold=true){ctx.font=(bold?'700 ':'500 ')+Math.round(size*R)+'px Arial, "DejaVu Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(s,p[0],p[1])}
+ const screen=ctx,background=options.background,a0=hourAngle(0,st);
+ const staticKey=[W,H,pitch,yaw,st.date,st.loc.lat,st.loc.lon,st.loc.zone,st.a.g.ar].join('|');
+ const cached=background&&background.width===W&&background.height===H&&background._dialKey===staticKey;
+ const hG=clamp(.71/(Math.max(0,st.s.z)+2),.045,.355),r0=valid(st.s.z)&&st.s.z>=0?hG*st.s.z:0,compR=clamp(r0,.195,.615);
+ if(!cached){
+ if(background){background.width=W;background.height=H;ctx=background.getContext('2d')}
  const metal=ctx.createLinearGradient(cx-R,cy-R,cx+R,cy+R);for(const [i,c] of [[0,'#71512b'],[.13,'#d2ae6d'],[.23,'#ffe7ae'],[.37,'#8f6b32'],[.47,'#cda969'],[.65,'#e2c58c'],[.8,'#7f592b'],[1,'#daba75']])metal.addColorStop(i,c);
  ctx.clearRect(0,0,W,H);
  ctx.save();ctx.shadowColor='#000a';ctx.shadowBlur=R*.085;ctx.shadowOffsetY=R*.05;ellipse(1,-.045,'#342616');ctx.restore();
@@ -247,20 +253,22 @@ function paintDial(ctx,W,H,st,view={},options={}){
  for(let r=.014;r<.938;r+=.0045)ellipse(r,.005,null,Math.sin(r*963)>.1?'#b7c5a212':'#06150d22',R*.0007);
  const sheen=ctx.createLinearGradient(cx-R*.72,cy-R*.8,cx+R*.9,cy+R*.8);sheen.addColorStop(0,'#c9cda009');sheen.addColorStop(.29,'#d4e3bf13');sheen.addColorStop(.52,'#b9d3b200');sheen.addColorStop(1,'#00000025');ellipse(.937,.006,sheen);
  // Even 24-hour increments, coloured astronomical bands, special ticks.
- const a0=hourAngle(0,st);
  const bs=bands(st);let run=0;for(let i=1;i<=bs.length;i++){if(i===bs.length||bs[i].c!==bs[run].c){ring(a0+bs[run].h*TAU/24,a0+(bs[i-1].h+1/12)*TAU/24+.003,.827,.932,bs[run].c,.007);run=i}}
  ellipse(.827,.008,null,'#e2c78a',R*.003);ellipse(.932,.008,null,'#f2d497',R*.003);
- for(let i=0;i<48;i++){const a=hourAngle(i/2,st),hour=i%2===0;line([P(a,hour?.83:.887,.012),P(a,.93,.012)],hour?'#f3dfb3dd':'#f3dfb380',R*(hour?.0032:.0017))}
+ for(let i=0;i<48;i++){const a=a0+i*TAU/48,hour=i%2===0;line([P(a,hour?.83:.887,.012),P(a,.93,.012)],hour?'#f3dfb3dd':'#f3dfb380',R*(hour?.0032:.0017))}
  const special=[st.prev,st.a,st.n].flatMap(q=>[[q.s.f,'#bfe4ec',.004],[q.s.rise,'#fff0cc',.005],[q.s.set,'#ffe2a7',.005],[q.s.mg,'#c7a5e5',.004],[q.third,'#fff4d5',.006],[q.last,'#fff4d5',.006],[q.mid,'#ff9b3d',.013]]);
  const used=new Set();for(const [t,c,lw] of special){if(!valid(t)||localDate(t,st.loc.zone)!==st.date)continue;const a=angleAt(t,st),key=Math.round(a*1000)+'|'+c;if(used.has(key))continue;used.add(key);line([P(a,.829,.013),P(a,.932,.013)],c,R*lw)}
- const hG=clamp(.71/(Math.max(0,st.s.z)+2),.045,.355),r0=valid(st.s.z)&&st.s.z>=0?hG*st.s.z:0,compR=clamp(r0,.195,.615);
  if(compR>0){const gr=ctx.createRadialGradient(cx-R*.12,cy-R*.12,0,cx,cy,R*compR);gr.addColorStop(0,'#75754c');gr.addColorStop(1,'#49563e');ellipse(compR,.009,gr,'#b1a77c77',R*.003)}
  for(const k of [0,2,4,6,7,14]){
   const rad=r0+hG*k/7;if(rad<.003||rad>.805)continue;
   ellipse(rad,.01,null,'#091911',R*.006);
-  const active=st.t>=st.s.transit&&st.sunAbove&&st.frac!==null&&[0,2,4,6,7,14].filter(x=>x<=st.frac).pop()===k;
-  if(active){ctx.save();ctx.shadowColor='#92f1d3';ctx.shadowBlur=R*.025;ellipse(rad,.011,null,'#91efd2',R*.006);ctx.restore()}else ellipse(rad,.01,null,'#a5a89088',R*.002)
+  ellipse(rad,.01,null,'#a5a89088',R*.002)
  }
+ if(background)background._dialKey=staticKey;
+ }
+ if(background){ctx=screen;ctx.clearRect(0,0,W,H);ctx.drawImage(background,0,0)}
+ const activeRing=st.sunAbove&&st.t>=st.s.transit&&st.frac!==null?[0,2,4,6,7,14].filter(x=>x<=st.frac).pop():null;
+ if(activeRing!==null){const rad=r0+hG*activeRing/7;if(rad>=.003&&rad<=.805){ctx.save();ctx.shadowColor='#92f1d3';ctx.shadowBlur=R*.025;ellipse(rad,.011,null,'#91efd2',R*.006);ctx.restore()}}
  // Physically computed ground shadow, clipped by the plate itself.
  if(st.shadowExists){
   const a=st.guide.shadowAz,L=hG*st.p.shadow,tip=Math.min(.923,L),w=.025;
@@ -269,6 +277,7 @@ function paintDial(ctx,W,H,st,view={},options={}){
   if(st.alignment==='shadow'){ctx.shadowColor='#68fff1';ctx.shadowBlur=R*.018;line([C(0,0,.015),P(a,tip,.015)],'#a0fff4',R*.009)}
   ctx.restore();
  }
+ const metal=ctx.createLinearGradient(cx-R,cy-R,cx+R,cy+R);for(const [i,c] of [[0,'#71512b'],[.13,'#d2ae6d'],[.23,'#ffe7ae'],[.37,'#8f6b32'],[.47,'#cda969'],[.65,'#e2c58c'],[.8,'#7f592b'],[1,'#daba75']])metal.addColorStop(i,c);
  // Geographic Qibla guide independent of time orientation and camera tilt.
  const q=st.q,kr=Math.max(.06,compR*.77);
  if(options.qibla&&valid(q)){
@@ -309,30 +318,35 @@ function paintDial(ctx,W,H,st,view={},options={}){
  for(const {i} of sides.sort((a,b)=>a.y-b.y)){const shade=Math.pow(.5+.5*Math.cos(i*TAU/44-.8),2.8),v=Math.round(72+182*shade);poly([bottom[i],bottom[i+1],top[i+1],top[i]],'rgb('+v+','+Math.round(v*.76)+','+Math.round(v*.39)+')')}
  const [gx,gy]=C(0,0,hG+.024),cap=ctx.createRadialGradient(gx-R*.006,gy-R*.006,0,gx,gy,R*stem);cap.addColorStop(0,'#fffce0');cap.addColorStop(.38,'#ffdf91');cap.addColorStop(1,'#9a6a2c');poly(top,cap,'#f4c97a',R*.0017);
  // One independent, high-contrast time point on the coloured civil-hour ring.
- const timeA=angleAt(st.t,st),markerRadius=.881,dot=P(timeA,markerRadius,.023);
+ const timeA=mod(a0+localHour(st.t,st.loc.zone)*TAU/24,TAU),markerRadius=.881,dot=P(timeA,markerRadius,.023);
  const pose=solarPose(st),sky=pose.visible?P(st.p.az,pose.rho,pose.z+.025):null;
  // Every hour remains legible; only its radial label position changes. The
  // tick and the time point remain fixed on their correct civil-time angles.
  const labels=[];
  for(let h=0;h<24;h++){
-  const a=hourAngle(h,st),base=P(a,.776,.022),nearTime=smooth01(1-Math.abs(signed(a-timeA))/(Math.PI/12));
+  const a=mod(a0+h*TAU/24,TAU),base=P(a,.776,.022),nearTime=smooth01(1-Math.abs(signed(a-timeA))/(Math.PI/12));
   const nearSun=sky?smooth01((.145-Math.hypot(base[0]-sky[0],base[1]-sky[1])/R)/.105)*pose.alpha:0;
-  let shift=.088*Math.max(nearTime,nearSun);
-  if(nearSun>nearTime&&sky){
-   const inner=P(a,.776-shift,.022),outer=P(a,.776+.031*nearSun,.022);
-   if(Math.hypot(...[inner[0]-sky[0],inner[1]-sky[1]])<Math.hypot(...[outer[0]-sky[0],outer[1]-sky[1]]))shift=nearTime>.12?.088*nearTime:-.031*nearSun;
+  // A continuous signed displacement: never flip a numeral abruptly from
+  // one side to the other while the solar globe passes across its radius.
+  let sunShift=0;
+  if(nearSun>0&&sky){
+   const out=P(a,.8,.022),dx=out[0]-base[0],dy=out[1]-base[1];
+   const projection=((sky[0]-base[0])*dx+(sky[1]-base[1])*dy)/((Math.hypot(dx,dy)||1)*R);
+   const inward=smooth01((projection+.025)/.05);
+   sunShift=nearSun*(-.031+.119*inward);
   }
+  const shift=.088*nearTime+(1-nearTime)*sunShift;
   labels.push({h,a,r:.776-shift,p:P(a,.776-shift,.022)});
  }
 
- function sphere(x,y,r,warm=true,alpha=1){
+ function sphere(x,y,r,warm=true,alpha=1,texture=true){
   ctx.save();ctx.globalAlpha=alpha;const gr=ctx.createRadialGradient(x-r*.30,y-r*.35,r*.07,x,y,r);const stops=warm?['#fffbd0','#fff0a1','#e3a33c','#92511d']:['#b0c6c9','#788f97','#34474e','#26323a'];stops.forEach((c,i)=>gr.addColorStop([0,.28,.74,1][i],c));if(warm){ctx.shadowColor='#fbb23f';ctx.shadowBlur=r*.6}
   ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle=warm?'#ffe2a0':'#92a7a155';ctx.lineWidth=R*.0018;ctx.stroke();
-  if(warm&&r>R*.024){
+  if(warm&&texture&&r>R*.024){
    ctx.shadowBlur=0;ctx.save();ctx.beginPath();ctx.arc(x,y,r*.96,0,TAU);ctx.clip();
    // Deterministic photospheric mottling: no animation jitter and no image download.
    let seed=12753;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-   for(let k=0;k<240;k++){const a=rand()*TAU,d=Math.sqrt(rand())*r*.97,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d,rr=r*(.018+rand()*.085);ctx.beginPath();ctx.arc(px,py,rr,0,TAU);ctx.fillStyle=k%3?'#fff1a125':'#9a3e172c';ctx.fill()}
+   for(let k=0;k<120;k++){const a=rand()*TAU,d=Math.sqrt(rand())*r*.97,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d,rr=r*(.018+rand()*.085);ctx.beginPath();ctx.arc(px,py,rr,0,TAU);ctx.fillStyle=k%3?'#fff1a125':'#9a3e172c';ctx.fill()}
    ctx.restore();
    ctx.beginPath();ctx.arc(x,y,r*.98,0,TAU);ctx.strokeStyle='#fff2b5c4';ctx.lineWidth=R*.0024;ctx.stroke();
   }
@@ -343,28 +357,28 @@ function paintDial(ctx,W,H,st,view={},options={}){
  if(pose.visible&&pose.alpha>0){
   ctx.save();
   const sr=R*.043;
-  // At the horizon, show only the part outside the projected plate silhouette.
-  if(pose.altitude<.2){
-   const [px,py]=C(0,0,0);
-   ctx.beginPath();ctx.rect(0,0,W,H);ctx.ellipse(px,py,R,R*cp,0,0,TAU);ctx.clip('evenodd');
-  }
-  if(st.alignment==='sun'&&pose.alpha>.95)box3D(st.p.az,pose.rho,.097,.097,pose.z+.025,true);
-  else sphere(...sky,sr,true,pose.alpha);
+  // The globe approaches the rim on the same continuous orbit and fades
+  // gently at the apparent horizon. No sudden clipping or radial acceleration.
+  const aligned=st.shadowExists?smooth01((1-Math.abs(signed(st.q-st.p.az))/RAD)/.35):0;
+  if(aligned<1)sphere(...sky,sr,true,pose.alpha*(1-aligned));
+  if(aligned>0){ctx.globalAlpha=pose.alpha*aligned;box3D(st.p.az,pose.rho,.097,.097,pose.z+.025-.0485,true)}
   ctx.restore();
  }
  // Always mark the exact civil hour, even when the true Sun is projected over
  // a different segment. A dark outline separates the marker from every band.
  ctx.save();ctx.beginPath();ctx.arc(...dot,R*.033,0,TAU);ctx.fillStyle='#0b1914';ctx.fill();ctx.restore();
- sphere(...dot,R*.026,st.day,1);
- ctx.beginPath();ctx.arc(...dot,R*.029,0,TAU);ctx.strokeStyle=st.day?'#fff1c8':'#a9c5cf';ctx.lineWidth=R*.0035;ctx.stroke();
+ sphere(...dot,R*.026,false,1,false);
+ if(pose.alpha>0)sphere(...dot,R*.026,true,pose.alpha,false);
+ ctx.beginPath();ctx.arc(...dot,R*.029,0,TAU);ctx.strokeStyle='#a9c5cf';ctx.lineWidth=R*.0035;ctx.stroke();
+ if(pose.alpha>0){ctx.save();ctx.globalAlpha=pose.alpha;ctx.strokeStyle='#fff1c8';ctx.stroke();ctx.restore()}
  for(const l of labels)textAt(l.h===0?'00':String(l.h),l.p,.056,'#f7e6bd');
- return {gnomonHeight:hG,zeroRadius:r0,compassRadius:compR,sunAltitude:pose.altitude,activeRing:st.sunAbove&&st.t>=st.s.transit&&st.frac!==null?[0,2,4,6,7,14].filter(x=>x<=st.frac).pop():null,marker:{angle:timeA,radius:markerRadius,center:dot},labels,solarPose:pose,solarCenter:sky};
+ return {gnomonHeight:hG,zeroRadius:r0,compassRadius:compR,sunAltitude:pose.altitude,activeRing,marker:{angle:timeA,radius:markerRadius,center:dot},labels,solarPose:pose,solarCenter:sky};
 }
 
 </script>
 <script>
 /* Local application state and controls. No network calls, no tracking. */
-const $=id=>document.getElementById(id),VERSION='1.0.2',embedded=window.parent!==undefined&&window.parent!==window&&new URLSearchParams(location.search||'').get('embed')==='1',KEY=embedded?'kitaban-sundial-view':'shams-v1-prefs',defaultLoc={ar:'الكويت',en:'Kuwait',lat:29.27,lon:48.02,zone:'Asia/Kuwait'};
+const $=id=>document.getElementById(id),VERSION='1.0.3',embedded=window.parent!==undefined&&window.parent!==window&&new URLSearchParams(location.search||'').get('embed')==='1',KEY=embedded?'kitaban-sundial-view':'shams-v1-prefs',defaultLoc={ar:'الكويت',en:'Kuwait',lat:29.27,lon:48.02,zone:'Asia/Kuwait'};
 const cities=[
 ['الكويت','Kuwait',29.27,48.02,'Asia/Kuwait'],['المنامة','Manama',26.22,50.59,'Asia/Bahrain'],['الرياض','Riyadh',24.71,46.68,'Asia/Riyadh'],['القطيف','Qatif',26.56,50,'Asia/Riyadh'],['الدمام','Dammam',26.42,50.09,'Asia/Riyadh'],['الأحساء','Al-Ahsa',25.38,49.59,'Asia/Riyadh'],['جدة','Jeddah',21.54,39.17,'Asia/Riyadh'],['مكة','Makkah',21.42,39.83,'Asia/Riyadh'],['المدينة المنورة','Medina',24.47,39.61,'Asia/Riyadh'],['الدوحة','Doha',25.29,51.53,'Asia/Qatar'],['دبي','Dubai',25.2,55.27,'Asia/Dubai'],['أبوظبي','Abu Dhabi',24.45,54.38,'Asia/Dubai'],['مسقط','Muscat',23.59,58.4,'Asia/Muscat'],['بغداد','Baghdad',33.31,44.37,'Asia/Baghdad'],['البصرة','Basra',30.51,47.81,'Asia/Baghdad'],['النجف','Najaf',32,44.33,'Asia/Baghdad'],['كربلاء','Karbala',32.62,44.02,'Asia/Baghdad'],['بيروت','Beirut',33.89,35.5,'Asia/Beirut'],['دمشق','Damascus',33.51,36.29,'Asia/Damascus'],['عمّان','Amman',31.95,35.93,'Asia/Amman'],['القاهرة','Cairo',30.04,31.24,'Africa/Cairo'],['طهران','Tehran',35.69,51.39,'Asia/Tehran'],['مشهد','Mashhad',36.3,59.61,'Asia/Tehran'],['قم','Qom',34.64,50.88,'Asia/Tehran'],['إسطنبول','Istanbul',41.01,28.98,'Europe/Istanbul'],['لندن','London',51.51,-.13,'Europe/London'],['بريستول','Bristol',51.45,-2.59,'Europe/London'],['باريس','Paris',48.86,2.35,'Europe/Paris'],['تورونتو','Toronto',43.65,-79.38,'America/Toronto'],['نيويورك','New York',40.71,-74.01,'America/New_York'],['لوس أنجلوس','Los Angeles',34.05,-118.24,'America/Los_Angeles'],['سيدني','Sydney',-33.87,151.21,'Australia/Sydney'],['جاكرتا','Jakarta',-6.2088,106.8456,'Asia/Jakarta'],['سورابايا','Surabaya',-7.2575,112.7521,'Asia/Jakarta'],['سنغافورة','Singapore',1.3521,103.8198,'Asia/Singapore'],['كوالالمبور','Kuala Lumpur',3.139,101.6869,'Asia/Kuala_Lumpur'],['ترومسو','Tromsø',69.6492,18.9553,'Europe/Oslo']
 ].map(([ar,en,lat,lon,zone])=>({ar,en,lat,lon,zone}));
@@ -375,8 +389,23 @@ let applyingParent=false,lastShared='',embeddedActive=true;
 function sharedPrefs(){return {fiqh:prefs.fiqh,lang:prefs.lang,hijri:prefs.hijri,hijriBase:prefs.hijriBase,hijriHistory:prefs.hijriHistory}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}if(embedded&&!applyingParent){const shared=JSON.stringify(sharedPrefs());if(shared!==lastShared){lastShared=shared;sendParent('shams:prefs',{prefs:sharedPrefs()})}}};
 const tr=(a,b)=>prefs.lang==='ar'?a:b, locName=()=>prefs.loc[prefs.lang]||prefs.loc.ar;
-let sim=false,simT=Date.now(),dir=0,simSpeed=60,simDirection=1,unlocked=false,compassOn=false,heading=0,gotHeading=false,lastFrame=performance.now(),lastDraw=0,force=true,geoToken=0;
+let sim=false,simT=Date.now(),dir=0,simSpeed=60,simDirection=1,unlocked=false,compassOn=false,heading=0,gotHeading=false,lastFrame=performance.now(),lastDraw=0,lastText=0,scrub=null,force=true,geoToken=0;
 const currentTime=()=>sim?simT:Date.now();
+// During drag, interpolate the astronomical TIME, not the screen coordinates.
+function advanceScrub(now){
+ if(!scrub)return false;
+ const u=clamp((now-scrub.start)/scrub.duration),e=1-(1-u)*(1-u);
+ simT=scrub.from+(scrub.to-scrub.from)*e;
+ if(u>=1){simT=scrub.to;scrub=null}
+ return true;
+}
+function scrubTo(target,now=performance.now()){
+ advanceScrub(now);dir=0;
+ const distance=Math.abs(target-simT);
+ if(distance<1000){simT=target;scrub=null;return}
+ scrub={from:simT,to:target,start:now,duration:clamp(90+distance/M*.7,100,480)};
+}
+function finishScrub(){if(scrub){simT=scrub.to;scrub=null}}
 function setLoc(loc,auto){prefs.loc=loc;prefs.auto=auto;save();fillLocation();force=true;updateNow()}
 function addOption(select,text,value){const o=document.createElement('option');o.textContent=text;o.value=value;select.append(o)}
 function populate(){
@@ -440,16 +469,23 @@ function stateText(s){
  $('notice').hidden=!s.unavailable;$('notice').textContent=tr('بعض الظواهر الفلكية غير متحققة في هذا اليوم؛ لا تُعيَّن لها أوقات افتراضية.','Some solar events do not occur on this date; no synthetic times are assigned.');
  $('clockLine').hidden=sim;$('simBanner').hidden=true;$('digitalClock').textContent=clockText(s.t);
 }
-function syncSimulation(){if(!sim)return;const p=fmtParts(simT,prefs.loc.zone);if(document.activeElement!==$('simDate'))$('simDate').value=localDate(simT,prefs.loc.zone);if(document.activeElement!==$('simTime'))$('simTime').value=pad(p.hour)+':'+pad(p.minute);if(document.activeElement!==$('simRange'))$('simRange').value=p.hour*60+p.minute}
-const canvas=$('dial'),ctx=canvas.getContext('2d');
-function updateNow(forceDial=true){
- const s=stateAt(currentTime(),prefs.loc,prefs.fiqh);stateText(s);syncSimulation();
+function syncSimulation(){if(!sim)return;const p=fmtParts(simT,prefs.loc.zone);if(document.activeElement!==$('simDate'))$('simDate').value=localDate(simT,prefs.loc.zone);if(document.activeElement!==$('simTime'))$('simTime').value=pad(p.hour)+':'+pad(p.minute);if(document.activeElement!==$('simRange')&&!scrub)$('simRange').value=p.hour*60+p.minute}
+const canvas=$('dial'),ctx=canvas.getContext('2d'),faceCache=document.createElement('canvas');
+function updateNow(forceDial=true,updateText=true){
+ const s=stateAt(currentTime(),prefs.loc,prefs.fiqh);if(updateText){stateText(s);syncSimulation()}
  if(forceDial){const dpi=Math.min(2,window.devicePixelRatio||1),rect=canvas.getBoundingClientRect(),w=Math.max(1,Math.round(rect.width*dpi)),h=Math.max(1,Math.round(rect.width/1.02*dpi));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
- paintDial(ctx,w,h,s,{pitch:prefs.pitch,heading:compassOn&&gotHeading?heading+prefs.declination+prefs.yaw:prefs.yaw+(compassOn?prefs.declination:0)},{qibla:prefs.qibla})}
+ paintDial(ctx,w,h,s,{pitch:prefs.pitch,heading:compassOn&&gotHeading?heading+prefs.declination+prefs.yaw:prefs.yaw+(compassOn?prefs.declination:0)},{qibla:prefs.qibla,background:typeof faceCache.getContext==='function'?faceCache:null})}
 }
-function frame(now){let elapsed=Math.min(1000,Math.max(0,now-lastFrame));lastFrame=now;if(!embeddedActive){requestAnimationFrame(frame);return}if(sim&&dir!==0){simT+=elapsed*simSpeed*dir;if(simT<Date.UTC(1900,0,1)||simT>Date.UTC(2100,11,31,23,59)){dir=0;simT=clamp(simT,Date.UTC(1900,0,1),Date.UTC(2100,11,31,23,59));updateControls()}}
- const freq=unlocked||compassOn||(sim&&dir)?80:1000;
- if(force||now-lastDraw>=freq){force=false;lastDraw=now;updateNow()}requestAnimationFrame(frame)
+function frame(now){
+ const elapsed=Math.min(1000,Math.max(0,now-lastFrame));lastFrame=now;
+ if(!embeddedActive||document.hidden){requestAnimationFrame(frame);return}
+ const wasScrubbing=sim&&advanceScrub(now);
+ if(sim&&dir!==0){simT+=elapsed*simSpeed*dir;if(simT<Date.UTC(1900,0,1)||simT>Date.UTC(2100,11,31,23,59)){dir=0;simT=clamp(simT,Date.UTC(1900,0,1),Date.UTC(2100,11,31,23,59));updateControls()}}
+ const moving=sim&&(dir!==0||wasScrubbing);
+ // Draw every animation frame during motion; throttle DOM writes independently.
+ const freq=moving?0:1000;
+ if(force||now-lastDraw>=freq){const updateText=force||!moving||now-lastText>=80||(wasScrubbing&&!scrub);force=false;lastDraw=now;if(updateText)lastText=now;updateNow(true,updateText)}
+ requestAnimationFrame(frame)
 }
 function openDialog(id){const d=$(id);if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','')}
 function closeDialog(d){if(d.close)d.close();else d.removeAttribute('open')}
@@ -470,17 +506,17 @@ document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click'
  function requestGPS(explicit=false){if(!navigator.geolocation){$('locationStatus').textContent=tr('تحديد الموقع غير متاح. اختر موقعًا يدويًا.','Geolocation unavailable; choose a location manually.');return}const token=++geoToken;prefs.auto=true;save();$('locationStatus').textContent=tr('جارٍ تحديد الموقع…','Locating…');let get=high=>new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:high,timeout:high?12000:18000,maximumAge:0}));
  (async()=>{try{let pos;try{pos=await get(true)}catch(e){if(e.code===1||token!==geoToken)throw e;pos=await get(false)}if(token!==geoToken)return;const {latitude:lat,longitude:lon}=pos.coords,zone=Intl.DateTimeFormat().resolvedOptions().timeZone;let near=cities.map(c=>({c,d:Math.hypot((lat-c.lat)*111,(lon-c.lon)*111*Math.cos(lat*RAD))})).sort((a,b)=>a.d-b.d)[0];setLoc({ar:near.d<50?near.c.ar:'موقعي الحالي',en:near.d<50?near.c.en:'My location',lat,lon,zone},true);$('locationStatus').textContent='';if(explicit)closeDialog($('locationDialog'))}catch(e){if(token!==geoToken)return;$('locationStatus').textContent=tr('تعذر تحديد الموقع. الموقع المختار محفوظ؛ يمكنك اختياره يدويًا.','Could not get location. Previous location retained; choose manually.')}})()}
  $('gps').onclick=()=>requestGPS(true);
- $('simBtn').onclick=()=>{if(!sim){sim=true;simT=Date.now();dir=0}else{sim=false;dir=0}updateControls();force=true};
- function applyTime(){const dt=$('simDate').value,tm=$('simTime').value;if(!dt||!tm)return;let [h,m]=tm.split(':').map(Number);simT=localToUTC(dt,h+m/60,prefs.loc.zone);dir=0;updateControls();force=true}
- $('simDate').onchange=applyTime;$('simTime').onchange=applyTime;$('simRange').oninput=e=>{const n=+e.target.value;simT=localToUTC(localDate(simT,prefs.loc.zone),n/60,prefs.loc.zone);dir=0;updateControls();force=true};
- $('speed').value=String(simSpeed*simDirection);$('speed').onchange=e=>{const v=+e.target.value;if(!v)return;simSpeed=Math.abs(v);simDirection=Math.sign(v);if(dir)dir=simDirection;updateControls();force=true};$('play').onclick=()=>{dir=dir?0:simDirection;updateControls();force=true};$('live').onclick=()=>{sim=false;dir=0;updateControls();force=true};
+ $('simBtn').onclick=()=>{finishScrub();if(!sim){sim=true;simT=Date.now();dir=0}else{sim=false;dir=0}updateControls();force=true};
+ function applyTime(){finishScrub();const dt=$('simDate').value,tm=$('simTime').value;if(!dt||!tm)return;let [h,m]=tm.split(':').map(Number);simT=localToUTC(dt,h+m/60,prefs.loc.zone);dir=0;updateControls();force=true}
+ $('simDate').onchange=applyTime;$('simTime').onchange=applyTime;$('simRange').oninput=e=>{const n=+e.target.value,wasPlaying=dir!==0;scrubTo(localToUTC(localDate(scrub?scrub.to:simT,prefs.loc.zone),n/60,prefs.loc.zone));if(wasPlaying)updateControls();if(!scrub)force=true};
+ $('speed').value=String(simSpeed*simDirection);$('speed').onchange=e=>{const v=+e.target.value;if(!v)return;simSpeed=Math.abs(v);simDirection=Math.sign(v);if(dir)dir=simDirection;updateControls();force=true};$('play').onclick=()=>{finishScrub();lastFrame=performance.now();dir=dir?0:simDirection;updateControls();force=true};$('live').onclick=()=>{finishScrub();sim=false;dir=0;updateControls();force=true};
  let pointer=null;canvas.addEventListener('pointerdown',e=>{if(!unlocked)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);e.preventDefault()});
  canvas.addEventListener('pointermove',e=>{if(!unlocked||!pointer||pointer.id!==e.pointerId)return;prefs.pitch=clamp(prefs.pitch+(e.clientY-pointer.y)*.25,7,65);if(!compassOn)prefs.yaw=mod(prefs.yaw-(e.clientX-pointer.x)*.7,360);pointer.x=e.clientX;pointer.y=e.clientY;force=true});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,()=>{if(pointer){pointer=null;save()}});
  let orientationHandler=e=>{if(!compassOn)return;let h=valid(e.webkitCompassHeading)?e.webkitCompassHeading:e.absolute&&valid(e.alpha)?mod(360-e.alpha,360):NaN;if(valid(h)){heading=h;gotHeading=true;$('compassStatus').textContent=tr('البوصلة نشطة. راعِ معايرة الجهاز وتصحيح الانحراف المغناطيسي عند الحاجة.','Compass active. Calibrate device and apply magnetic correction if needed.');force=true}};
  window.addEventListener('deviceorientation',orientationHandler);window.addEventListener('deviceorientationabsolute',orientationHandler);
  $('compass').onclick=async()=>{if(compassOn){compassOn=false;gotHeading=false;$('compassStatus').textContent='';updateControls();force=true;return}try{if(typeof DeviceOrientationEvent==='undefined')throw Error();if(typeof DeviceOrientationEvent.requestPermission==='function'&&(await DeviceOrientationEvent.requestPermission())!=='granted')throw Error();compassOn=true;gotHeading=false;prefs.yaw=0;updateControls();$('compassStatus').textContent=tr('بانتظار قراءة البوصلة. أمسك الجهاز أفقيًا.','Waiting for compass; hold the device flat.');force=true}catch(e){$('compassStatus').textContent=tr('لم يُمنح إذن البوصلة أو المستشعر غير متاح.','Compass permission denied or sensor not available.')}};
- $('refresh').onclick=()=>{dir=0;force=true;if(prefs.auto&&!sim&&!embedded)requestGPS(false)};
+ $('refresh').onclick=()=>{finishScrub();dir=0;force=true;if(prefs.auto&&!sim&&!embedded)requestGPS(false)};
  try{for(const z of Intl.supportedValuesOf('timeZone')){const o=document.createElement('option');o.value=z;$('zones').append(o)}}catch(e){}
  window.addEventListener('resize',()=>{force=true});document.addEventListener('visibilitychange',()=>{lastFrame=performance.now();force=true});
  populate();updateNow();requestAnimationFrame(frame);
@@ -497,7 +533,7 @@ if(embedded){
    for(const k of ['fiqh','lang','hijri','hijriBase','hijriHistory','auto'])if(r[k]!==undefined)prefs[k]=r[k];
    lastShared=JSON.stringify(sharedPrefs());save();populate();updateNow();applyingParent=false;
   }
-  if(d.type==='kitaban:active'){embeddedActive=!!d.active;if(!embeddedActive){dir=0;compassOn=false;gotHeading=false;$('compassStatus').textContent='';updateControls()}force=true}
+  if(d.type==='kitaban:active'){embeddedActive=!!d.active;if(!embeddedActive){finishScrub();dir=0;compassOn=false;gotHeading=false;$('compassStatus').textContent='';updateControls()}force=true}
  });
  const sendHeight=()=>sendParent('shams:height',{height:Math.ceil(document.querySelector('main').getBoundingClientRect().height)+2});
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(sendHeight).observe(document.querySelector('main'));

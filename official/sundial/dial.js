@@ -10,10 +10,10 @@ function bands(st){
 const smooth01=x=>{const v=clamp(x);return v*v*(3-2*v)};
 function solarPose(st){
  const altitude=st.p.alt/RAD;
- // Retain the true three-dimensional direction. Only visual distance changes,
- // so near the horizon the globe travels beyond the bezel before setting.
- const distance=.881+.205*smooth01((12-altitude)/12);
- return {visible:altitude>-.833,altitude,distance,rho:distance*Math.cos(st.p.alt),z:distance*Math.sin(st.p.alt),alpha:smooth01((altitude+.833)/.95)};
+ // A fixed-radius celestial sphere: no artificial change in solar speed.
+ // Its horizontal projection grows naturally as the Sun approaches the horizon.
+ const distance=1.086;
+ return {visible:altitude>-.833,altitude,distance,rho:distance*Math.cos(st.p.alt),z:distance*Math.sin(st.p.alt),alpha:smooth01((altitude+.833)/1.25)};
 }
 function paintDial(ctx,W,H,st,view={},options={}){
  const pitch=clamp(view.pitch??24,7,65)*RAD,yaw=-(view.heading??0)*RAD,cs=Math.cos(yaw),sn=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
@@ -26,6 +26,12 @@ function paintDial(ctx,W,H,st,view={},options={}){
  function ring(a,b,lo,hi,fill,z=0){poly([...arc(a,b,hi,z),...arc(b,a,lo,z)],fill)}
  function ellipse(r,z,fill,stroke=null,lw=1){const [x,y]=C(0,0,z);ctx.beginPath();ctx.ellipse(x,y,R*r,R*r*cp,0,0,TAU);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
  function textAt(s,p,size,col,bold=true){ctx.font=(bold?'700 ':'500 ')+Math.round(size*R)+'px Arial, "DejaVu Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(s,p[0],p[1])}
+ const screen=ctx,background=options.background,a0=hourAngle(0,st);
+ const staticKey=[W,H,pitch,yaw,st.date,st.loc.lat,st.loc.lon,st.loc.zone,st.a.g.ar].join('|');
+ const cached=background&&background.width===W&&background.height===H&&background._dialKey===staticKey;
+ const hG=clamp(.71/(Math.max(0,st.s.z)+2),.045,.355),r0=valid(st.s.z)&&st.s.z>=0?hG*st.s.z:0,compR=clamp(r0,.195,.615);
+ if(!cached){
+ if(background){background.width=W;background.height=H;ctx=background.getContext('2d')}
  const metal=ctx.createLinearGradient(cx-R,cy-R,cx+R,cy+R);for(const [i,c] of [[0,'#71512b'],[.13,'#d2ae6d'],[.23,'#ffe7ae'],[.37,'#8f6b32'],[.47,'#cda969'],[.65,'#e2c58c'],[.8,'#7f592b'],[1,'#daba75']])metal.addColorStop(i,c);
  ctx.clearRect(0,0,W,H);
  ctx.save();ctx.shadowColor='#000a';ctx.shadowBlur=R*.085;ctx.shadowOffsetY=R*.05;ellipse(1,-.045,'#342616');ctx.restore();
@@ -43,20 +49,22 @@ function paintDial(ctx,W,H,st,view={},options={}){
  for(let r=.014;r<.938;r+=.0045)ellipse(r,.005,null,Math.sin(r*963)>.1?'#b7c5a212':'#06150d22',R*.0007);
  const sheen=ctx.createLinearGradient(cx-R*.72,cy-R*.8,cx+R*.9,cy+R*.8);sheen.addColorStop(0,'#c9cda009');sheen.addColorStop(.29,'#d4e3bf13');sheen.addColorStop(.52,'#b9d3b200');sheen.addColorStop(1,'#00000025');ellipse(.937,.006,sheen);
  // Even 24-hour increments, coloured astronomical bands, special ticks.
- const a0=hourAngle(0,st);
  const bs=bands(st);let run=0;for(let i=1;i<=bs.length;i++){if(i===bs.length||bs[i].c!==bs[run].c){ring(a0+bs[run].h*TAU/24,a0+(bs[i-1].h+1/12)*TAU/24+.003,.827,.932,bs[run].c,.007);run=i}}
  ellipse(.827,.008,null,'#e2c78a',R*.003);ellipse(.932,.008,null,'#f2d497',R*.003);
- for(let i=0;i<48;i++){const a=hourAngle(i/2,st),hour=i%2===0;line([P(a,hour?.83:.887,.012),P(a,.93,.012)],hour?'#f3dfb3dd':'#f3dfb380',R*(hour?.0032:.0017))}
+ for(let i=0;i<48;i++){const a=a0+i*TAU/48,hour=i%2===0;line([P(a,hour?.83:.887,.012),P(a,.93,.012)],hour?'#f3dfb3dd':'#f3dfb380',R*(hour?.0032:.0017))}
  const special=[st.prev,st.a,st.n].flatMap(q=>[[q.s.f,'#bfe4ec',.004],[q.s.rise,'#fff0cc',.005],[q.s.set,'#ffe2a7',.005],[q.s.mg,'#c7a5e5',.004],[q.third,'#fff4d5',.006],[q.last,'#fff4d5',.006],[q.mid,'#ff9b3d',.013]]);
  const used=new Set();for(const [t,c,lw] of special){if(!valid(t)||localDate(t,st.loc.zone)!==st.date)continue;const a=angleAt(t,st),key=Math.round(a*1000)+'|'+c;if(used.has(key))continue;used.add(key);line([P(a,.829,.013),P(a,.932,.013)],c,R*lw)}
- const hG=clamp(.71/(Math.max(0,st.s.z)+2),.045,.355),r0=valid(st.s.z)&&st.s.z>=0?hG*st.s.z:0,compR=clamp(r0,.195,.615);
  if(compR>0){const gr=ctx.createRadialGradient(cx-R*.12,cy-R*.12,0,cx,cy,R*compR);gr.addColorStop(0,'#75754c');gr.addColorStop(1,'#49563e');ellipse(compR,.009,gr,'#b1a77c77',R*.003)}
  for(const k of [0,2,4,6,7,14]){
   const rad=r0+hG*k/7;if(rad<.003||rad>.805)continue;
   ellipse(rad,.01,null,'#091911',R*.006);
-  const active=st.t>=st.s.transit&&st.sunAbove&&st.frac!==null&&[0,2,4,6,7,14].filter(x=>x<=st.frac).pop()===k;
-  if(active){ctx.save();ctx.shadowColor='#92f1d3';ctx.shadowBlur=R*.025;ellipse(rad,.011,null,'#91efd2',R*.006);ctx.restore()}else ellipse(rad,.01,null,'#a5a89088',R*.002)
+  ellipse(rad,.01,null,'#a5a89088',R*.002)
  }
+ if(background)background._dialKey=staticKey;
+ }
+ if(background){ctx=screen;ctx.clearRect(0,0,W,H);ctx.drawImage(background,0,0)}
+ const activeRing=st.sunAbove&&st.t>=st.s.transit&&st.frac!==null?[0,2,4,6,7,14].filter(x=>x<=st.frac).pop():null;
+ if(activeRing!==null){const rad=r0+hG*activeRing/7;if(rad>=.003&&rad<=.805){ctx.save();ctx.shadowColor='#92f1d3';ctx.shadowBlur=R*.025;ellipse(rad,.011,null,'#91efd2',R*.006);ctx.restore()}}
  // Physically computed ground shadow, clipped by the plate itself.
  if(st.shadowExists){
   const a=st.guide.shadowAz,L=hG*st.p.shadow,tip=Math.min(.923,L),w=.025;
@@ -65,6 +73,7 @@ function paintDial(ctx,W,H,st,view={},options={}){
   if(st.alignment==='shadow'){ctx.shadowColor='#68fff1';ctx.shadowBlur=R*.018;line([C(0,0,.015),P(a,tip,.015)],'#a0fff4',R*.009)}
   ctx.restore();
  }
+ const metal=ctx.createLinearGradient(cx-R,cy-R,cx+R,cy+R);for(const [i,c] of [[0,'#71512b'],[.13,'#d2ae6d'],[.23,'#ffe7ae'],[.37,'#8f6b32'],[.47,'#cda969'],[.65,'#e2c58c'],[.8,'#7f592b'],[1,'#daba75']])metal.addColorStop(i,c);
  // Geographic Qibla guide independent of time orientation and camera tilt.
  const q=st.q,kr=Math.max(.06,compR*.77);
  if(options.qibla&&valid(q)){
@@ -105,30 +114,35 @@ function paintDial(ctx,W,H,st,view={},options={}){
  for(const {i} of sides.sort((a,b)=>a.y-b.y)){const shade=Math.pow(.5+.5*Math.cos(i*TAU/44-.8),2.8),v=Math.round(72+182*shade);poly([bottom[i],bottom[i+1],top[i+1],top[i]],'rgb('+v+','+Math.round(v*.76)+','+Math.round(v*.39)+')')}
  const [gx,gy]=C(0,0,hG+.024),cap=ctx.createRadialGradient(gx-R*.006,gy-R*.006,0,gx,gy,R*stem);cap.addColorStop(0,'#fffce0');cap.addColorStop(.38,'#ffdf91');cap.addColorStop(1,'#9a6a2c');poly(top,cap,'#f4c97a',R*.0017);
  // One independent, high-contrast time point on the coloured civil-hour ring.
- const timeA=angleAt(st.t,st),markerRadius=.881,dot=P(timeA,markerRadius,.023);
+ const timeA=mod(a0+localHour(st.t,st.loc.zone)*TAU/24,TAU),markerRadius=.881,dot=P(timeA,markerRadius,.023);
  const pose=solarPose(st),sky=pose.visible?P(st.p.az,pose.rho,pose.z+.025):null;
  // Every hour remains legible; only its radial label position changes. The
  // tick and the time point remain fixed on their correct civil-time angles.
  const labels=[];
  for(let h=0;h<24;h++){
-  const a=hourAngle(h,st),base=P(a,.776,.022),nearTime=smooth01(1-Math.abs(signed(a-timeA))/(Math.PI/12));
+  const a=mod(a0+h*TAU/24,TAU),base=P(a,.776,.022),nearTime=smooth01(1-Math.abs(signed(a-timeA))/(Math.PI/12));
   const nearSun=sky?smooth01((.145-Math.hypot(base[0]-sky[0],base[1]-sky[1])/R)/.105)*pose.alpha:0;
-  let shift=.088*Math.max(nearTime,nearSun);
-  if(nearSun>nearTime&&sky){
-   const inner=P(a,.776-shift,.022),outer=P(a,.776+.031*nearSun,.022);
-   if(Math.hypot(...[inner[0]-sky[0],inner[1]-sky[1]])<Math.hypot(...[outer[0]-sky[0],outer[1]-sky[1]]))shift=nearTime>.12?.088*nearTime:-.031*nearSun;
+  // A continuous signed displacement: never flip a numeral abruptly from
+  // one side to the other while the solar globe passes across its radius.
+  let sunShift=0;
+  if(nearSun>0&&sky){
+   const out=P(a,.8,.022),dx=out[0]-base[0],dy=out[1]-base[1];
+   const projection=((sky[0]-base[0])*dx+(sky[1]-base[1])*dy)/((Math.hypot(dx,dy)||1)*R);
+   const inward=smooth01((projection+.025)/.05);
+   sunShift=nearSun*(-.031+.119*inward);
   }
+  const shift=.088*nearTime+(1-nearTime)*sunShift;
   labels.push({h,a,r:.776-shift,p:P(a,.776-shift,.022)});
  }
 
- function sphere(x,y,r,warm=true,alpha=1){
+ function sphere(x,y,r,warm=true,alpha=1,texture=true){
   ctx.save();ctx.globalAlpha=alpha;const gr=ctx.createRadialGradient(x-r*.30,y-r*.35,r*.07,x,y,r);const stops=warm?['#fffbd0','#fff0a1','#e3a33c','#92511d']:['#b0c6c9','#788f97','#34474e','#26323a'];stops.forEach((c,i)=>gr.addColorStop([0,.28,.74,1][i],c));if(warm){ctx.shadowColor='#fbb23f';ctx.shadowBlur=r*.6}
   ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle=warm?'#ffe2a0':'#92a7a155';ctx.lineWidth=R*.0018;ctx.stroke();
-  if(warm&&r>R*.024){
+  if(warm&&texture&&r>R*.024){
    ctx.shadowBlur=0;ctx.save();ctx.beginPath();ctx.arc(x,y,r*.96,0,TAU);ctx.clip();
    // Deterministic photospheric mottling: no animation jitter and no image download.
    let seed=12753;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-   for(let k=0;k<240;k++){const a=rand()*TAU,d=Math.sqrt(rand())*r*.97,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d,rr=r*(.018+rand()*.085);ctx.beginPath();ctx.arc(px,py,rr,0,TAU);ctx.fillStyle=k%3?'#fff1a125':'#9a3e172c';ctx.fill()}
+   for(let k=0;k<120;k++){const a=rand()*TAU,d=Math.sqrt(rand())*r*.97,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d,rr=r*(.018+rand()*.085);ctx.beginPath();ctx.arc(px,py,rr,0,TAU);ctx.fillStyle=k%3?'#fff1a125':'#9a3e172c';ctx.fill()}
    ctx.restore();
    ctx.beginPath();ctx.arc(x,y,r*.98,0,TAU);ctx.strokeStyle='#fff2b5c4';ctx.lineWidth=R*.0024;ctx.stroke();
   }
@@ -139,20 +153,20 @@ function paintDial(ctx,W,H,st,view={},options={}){
  if(pose.visible&&pose.alpha>0){
   ctx.save();
   const sr=R*.043;
-  // At the horizon, show only the part outside the projected plate silhouette.
-  if(pose.altitude<.2){
-   const [px,py]=C(0,0,0);
-   ctx.beginPath();ctx.rect(0,0,W,H);ctx.ellipse(px,py,R,R*cp,0,0,TAU);ctx.clip('evenodd');
-  }
-  if(st.alignment==='sun'&&pose.alpha>.95)box3D(st.p.az,pose.rho,.097,.097,pose.z+.025,true);
-  else sphere(...sky,sr,true,pose.alpha);
+  // The globe approaches the rim on the same continuous orbit and fades
+  // gently at the apparent horizon. No sudden clipping or radial acceleration.
+  const aligned=st.shadowExists?smooth01((1-Math.abs(signed(st.q-st.p.az))/RAD)/.35):0;
+  if(aligned<1)sphere(...sky,sr,true,pose.alpha*(1-aligned));
+  if(aligned>0){ctx.globalAlpha=pose.alpha*aligned;box3D(st.p.az,pose.rho,.097,.097,pose.z+.025-.0485,true)}
   ctx.restore();
  }
  // Always mark the exact civil hour, even when the true Sun is projected over
  // a different segment. A dark outline separates the marker from every band.
  ctx.save();ctx.beginPath();ctx.arc(...dot,R*.033,0,TAU);ctx.fillStyle='#0b1914';ctx.fill();ctx.restore();
- sphere(...dot,R*.026,st.day,1);
- ctx.beginPath();ctx.arc(...dot,R*.029,0,TAU);ctx.strokeStyle=st.day?'#fff1c8':'#a9c5cf';ctx.lineWidth=R*.0035;ctx.stroke();
+ sphere(...dot,R*.026,false,1,false);
+ if(pose.alpha>0)sphere(...dot,R*.026,true,pose.alpha,false);
+ ctx.beginPath();ctx.arc(...dot,R*.029,0,TAU);ctx.strokeStyle='#a9c5cf';ctx.lineWidth=R*.0035;ctx.stroke();
+ if(pose.alpha>0){ctx.save();ctx.globalAlpha=pose.alpha;ctx.strokeStyle='#fff1c8';ctx.stroke();ctx.restore()}
  for(const l of labels)textAt(l.h===0?'00':String(l.h),l.p,.056,'#f7e6bd');
- return {gnomonHeight:hG,zeroRadius:r0,compassRadius:compR,sunAltitude:pose.altitude,activeRing:st.sunAbove&&st.t>=st.s.transit&&st.frac!==null?[0,2,4,6,7,14].filter(x=>x<=st.frac).pop():null,marker:{angle:timeA,radius:markerRadius,center:dot},labels,solarPose:pose,solarCenter:sky};
+ return {gnomonHeight:hG,zeroRadius:r0,compassRadius:compR,sunAltitude:pose.altitude,activeRing,marker:{angle:timeA,radius:markerRadius,center:dot},labels,solarPose:pose,solarCenter:sky};
 }

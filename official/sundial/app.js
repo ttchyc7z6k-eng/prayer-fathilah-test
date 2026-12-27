@@ -1,5 +1,5 @@
 /* Local application state and controls. No network calls, no tracking. */
-const $=id=>document.getElementById(id),VERSION='1.0.2',embedded=window.parent!==undefined&&window.parent!==window&&new URLSearchParams(location.search||'').get('embed')==='1',KEY=embedded?'kitaban-sundial-view':'shams-v1-prefs',defaultLoc={ar:'الكويت',en:'Kuwait',lat:29.27,lon:48.02,zone:'Asia/Kuwait'};
+const $=id=>document.getElementById(id),VERSION='1.0.3',embedded=window.parent!==undefined&&window.parent!==window&&new URLSearchParams(location.search||'').get('embed')==='1',KEY=embedded?'kitaban-sundial-view':'shams-v1-prefs',defaultLoc={ar:'الكويت',en:'Kuwait',lat:29.27,lon:48.02,zone:'Asia/Kuwait'};
 const cities=[
 ['الكويت','Kuwait',29.27,48.02,'Asia/Kuwait'],['المنامة','Manama',26.22,50.59,'Asia/Bahrain'],['الرياض','Riyadh',24.71,46.68,'Asia/Riyadh'],['القطيف','Qatif',26.56,50,'Asia/Riyadh'],['الدمام','Dammam',26.42,50.09,'Asia/Riyadh'],['الأحساء','Al-Ahsa',25.38,49.59,'Asia/Riyadh'],['جدة','Jeddah',21.54,39.17,'Asia/Riyadh'],['مكة','Makkah',21.42,39.83,'Asia/Riyadh'],['المدينة المنورة','Medina',24.47,39.61,'Asia/Riyadh'],['الدوحة','Doha',25.29,51.53,'Asia/Qatar'],['دبي','Dubai',25.2,55.27,'Asia/Dubai'],['أبوظبي','Abu Dhabi',24.45,54.38,'Asia/Dubai'],['مسقط','Muscat',23.59,58.4,'Asia/Muscat'],['بغداد','Baghdad',33.31,44.37,'Asia/Baghdad'],['البصرة','Basra',30.51,47.81,'Asia/Baghdad'],['النجف','Najaf',32,44.33,'Asia/Baghdad'],['كربلاء','Karbala',32.62,44.02,'Asia/Baghdad'],['بيروت','Beirut',33.89,35.5,'Asia/Beirut'],['دمشق','Damascus',33.51,36.29,'Asia/Damascus'],['عمّان','Amman',31.95,35.93,'Asia/Amman'],['القاهرة','Cairo',30.04,31.24,'Africa/Cairo'],['طهران','Tehran',35.69,51.39,'Asia/Tehran'],['مشهد','Mashhad',36.3,59.61,'Asia/Tehran'],['قم','Qom',34.64,50.88,'Asia/Tehran'],['إسطنبول','Istanbul',41.01,28.98,'Europe/Istanbul'],['لندن','London',51.51,-.13,'Europe/London'],['بريستول','Bristol',51.45,-2.59,'Europe/London'],['باريس','Paris',48.86,2.35,'Europe/Paris'],['تورونتو','Toronto',43.65,-79.38,'America/Toronto'],['نيويورك','New York',40.71,-74.01,'America/New_York'],['لوس أنجلوس','Los Angeles',34.05,-118.24,'America/Los_Angeles'],['سيدني','Sydney',-33.87,151.21,'Australia/Sydney'],['جاكرتا','Jakarta',-6.2088,106.8456,'Asia/Jakarta'],['سورابايا','Surabaya',-7.2575,112.7521,'Asia/Jakarta'],['سنغافورة','Singapore',1.3521,103.8198,'Asia/Singapore'],['كوالالمبور','Kuala Lumpur',3.139,101.6869,'Asia/Kuala_Lumpur'],['ترومسو','Tromsø',69.6492,18.9553,'Europe/Oslo']
 ].map(([ar,en,lat,lon,zone])=>({ar,en,lat,lon,zone}));
@@ -10,8 +10,23 @@ let applyingParent=false,lastShared='',embeddedActive=true;
 function sharedPrefs(){return {fiqh:prefs.fiqh,lang:prefs.lang,hijri:prefs.hijri,hijriBase:prefs.hijriBase,hijriHistory:prefs.hijriHistory}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}if(embedded&&!applyingParent){const shared=JSON.stringify(sharedPrefs());if(shared!==lastShared){lastShared=shared;sendParent('shams:prefs',{prefs:sharedPrefs()})}}};
 const tr=(a,b)=>prefs.lang==='ar'?a:b, locName=()=>prefs.loc[prefs.lang]||prefs.loc.ar;
-let sim=false,simT=Date.now(),dir=0,simSpeed=60,simDirection=1,unlocked=false,compassOn=false,heading=0,gotHeading=false,lastFrame=performance.now(),lastDraw=0,force=true,geoToken=0;
+let sim=false,simT=Date.now(),dir=0,simSpeed=60,simDirection=1,unlocked=false,compassOn=false,heading=0,gotHeading=false,lastFrame=performance.now(),lastDraw=0,lastText=0,scrub=null,force=true,geoToken=0;
 const currentTime=()=>sim?simT:Date.now();
+// During drag, interpolate the astronomical TIME, not the screen coordinates.
+function advanceScrub(now){
+ if(!scrub)return false;
+ const u=clamp((now-scrub.start)/scrub.duration),e=1-(1-u)*(1-u);
+ simT=scrub.from+(scrub.to-scrub.from)*e;
+ if(u>=1){simT=scrub.to;scrub=null}
+ return true;
+}
+function scrubTo(target,now=performance.now()){
+ advanceScrub(now);dir=0;
+ const distance=Math.abs(target-simT);
+ if(distance<1000){simT=target;scrub=null;return}
+ scrub={from:simT,to:target,start:now,duration:clamp(90+distance/M*.7,100,480)};
+}
+function finishScrub(){if(scrub){simT=scrub.to;scrub=null}}
 function setLoc(loc,auto){prefs.loc=loc;prefs.auto=auto;save();fillLocation();force=true;updateNow()}
 function addOption(select,text,value){const o=document.createElement('option');o.textContent=text;o.value=value;select.append(o)}
 function populate(){
@@ -75,16 +90,23 @@ function stateText(s){
  $('notice').hidden=!s.unavailable;$('notice').textContent=tr('بعض الظواهر الفلكية غير متحققة في هذا اليوم؛ لا تُعيَّن لها أوقات افتراضية.','Some solar events do not occur on this date; no synthetic times are assigned.');
  $('clockLine').hidden=sim;$('simBanner').hidden=true;$('digitalClock').textContent=clockText(s.t);
 }
-function syncSimulation(){if(!sim)return;const p=fmtParts(simT,prefs.loc.zone);if(document.activeElement!==$('simDate'))$('simDate').value=localDate(simT,prefs.loc.zone);if(document.activeElement!==$('simTime'))$('simTime').value=pad(p.hour)+':'+pad(p.minute);if(document.activeElement!==$('simRange'))$('simRange').value=p.hour*60+p.minute}
-const canvas=$('dial'),ctx=canvas.getContext('2d');
-function updateNow(forceDial=true){
- const s=stateAt(currentTime(),prefs.loc,prefs.fiqh);stateText(s);syncSimulation();
+function syncSimulation(){if(!sim)return;const p=fmtParts(simT,prefs.loc.zone);if(document.activeElement!==$('simDate'))$('simDate').value=localDate(simT,prefs.loc.zone);if(document.activeElement!==$('simTime'))$('simTime').value=pad(p.hour)+':'+pad(p.minute);if(document.activeElement!==$('simRange')&&!scrub)$('simRange').value=p.hour*60+p.minute}
+const canvas=$('dial'),ctx=canvas.getContext('2d'),faceCache=document.createElement('canvas');
+function updateNow(forceDial=true,updateText=true){
+ const s=stateAt(currentTime(),prefs.loc,prefs.fiqh);if(updateText){stateText(s);syncSimulation()}
  if(forceDial){const dpi=Math.min(2,window.devicePixelRatio||1),rect=canvas.getBoundingClientRect(),w=Math.max(1,Math.round(rect.width*dpi)),h=Math.max(1,Math.round(rect.width/1.02*dpi));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
- paintDial(ctx,w,h,s,{pitch:prefs.pitch,heading:compassOn&&gotHeading?heading+prefs.declination+prefs.yaw:prefs.yaw+(compassOn?prefs.declination:0)},{qibla:prefs.qibla})}
+ paintDial(ctx,w,h,s,{pitch:prefs.pitch,heading:compassOn&&gotHeading?heading+prefs.declination+prefs.yaw:prefs.yaw+(compassOn?prefs.declination:0)},{qibla:prefs.qibla,background:typeof faceCache.getContext==='function'?faceCache:null})}
 }
-function frame(now){let elapsed=Math.min(1000,Math.max(0,now-lastFrame));lastFrame=now;if(!embeddedActive){requestAnimationFrame(frame);return}if(sim&&dir!==0){simT+=elapsed*simSpeed*dir;if(simT<Date.UTC(1900,0,1)||simT>Date.UTC(2100,11,31,23,59)){dir=0;simT=clamp(simT,Date.UTC(1900,0,1),Date.UTC(2100,11,31,23,59));updateControls()}}
- const freq=unlocked||compassOn||(sim&&dir)?80:1000;
- if(force||now-lastDraw>=freq){force=false;lastDraw=now;updateNow()}requestAnimationFrame(frame)
+function frame(now){
+ const elapsed=Math.min(1000,Math.max(0,now-lastFrame));lastFrame=now;
+ if(!embeddedActive||document.hidden){requestAnimationFrame(frame);return}
+ const wasScrubbing=sim&&advanceScrub(now);
+ if(sim&&dir!==0){simT+=elapsed*simSpeed*dir;if(simT<Date.UTC(1900,0,1)||simT>Date.UTC(2100,11,31,23,59)){dir=0;simT=clamp(simT,Date.UTC(1900,0,1),Date.UTC(2100,11,31,23,59));updateControls()}}
+ const moving=sim&&(dir!==0||wasScrubbing);
+ // Draw every animation frame during motion; throttle DOM writes independently.
+ const freq=moving?0:1000;
+ if(force||now-lastDraw>=freq){const updateText=force||!moving||now-lastText>=80||(wasScrubbing&&!scrub);force=false;lastDraw=now;if(updateText)lastText=now;updateNow(true,updateText)}
+ requestAnimationFrame(frame)
 }
 function openDialog(id){const d=$(id);if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','')}
 function closeDialog(d){if(d.close)d.close();else d.removeAttribute('open')}
@@ -105,17 +127,17 @@ document.querySelectorAll('dialog .close').forEach(b=>b.addEventListener('click'
  function requestGPS(explicit=false){if(!navigator.geolocation){$('locationStatus').textContent=tr('تحديد الموقع غير متاح. اختر موقعًا يدويًا.','Geolocation unavailable; choose a location manually.');return}const token=++geoToken;prefs.auto=true;save();$('locationStatus').textContent=tr('جارٍ تحديد الموقع…','Locating…');let get=high=>new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:high,timeout:high?12000:18000,maximumAge:0}));
  (async()=>{try{let pos;try{pos=await get(true)}catch(e){if(e.code===1||token!==geoToken)throw e;pos=await get(false)}if(token!==geoToken)return;const {latitude:lat,longitude:lon}=pos.coords,zone=Intl.DateTimeFormat().resolvedOptions().timeZone;let near=cities.map(c=>({c,d:Math.hypot((lat-c.lat)*111,(lon-c.lon)*111*Math.cos(lat*RAD))})).sort((a,b)=>a.d-b.d)[0];setLoc({ar:near.d<50?near.c.ar:'موقعي الحالي',en:near.d<50?near.c.en:'My location',lat,lon,zone},true);$('locationStatus').textContent='';if(explicit)closeDialog($('locationDialog'))}catch(e){if(token!==geoToken)return;$('locationStatus').textContent=tr('تعذر تحديد الموقع. الموقع المختار محفوظ؛ يمكنك اختياره يدويًا.','Could not get location. Previous location retained; choose manually.')}})()}
  $('gps').onclick=()=>requestGPS(true);
- $('simBtn').onclick=()=>{if(!sim){sim=true;simT=Date.now();dir=0}else{sim=false;dir=0}updateControls();force=true};
- function applyTime(){const dt=$('simDate').value,tm=$('simTime').value;if(!dt||!tm)return;let [h,m]=tm.split(':').map(Number);simT=localToUTC(dt,h+m/60,prefs.loc.zone);dir=0;updateControls();force=true}
- $('simDate').onchange=applyTime;$('simTime').onchange=applyTime;$('simRange').oninput=e=>{const n=+e.target.value;simT=localToUTC(localDate(simT,prefs.loc.zone),n/60,prefs.loc.zone);dir=0;updateControls();force=true};
- $('speed').value=String(simSpeed*simDirection);$('speed').onchange=e=>{const v=+e.target.value;if(!v)return;simSpeed=Math.abs(v);simDirection=Math.sign(v);if(dir)dir=simDirection;updateControls();force=true};$('play').onclick=()=>{dir=dir?0:simDirection;updateControls();force=true};$('live').onclick=()=>{sim=false;dir=0;updateControls();force=true};
+ $('simBtn').onclick=()=>{finishScrub();if(!sim){sim=true;simT=Date.now();dir=0}else{sim=false;dir=0}updateControls();force=true};
+ function applyTime(){finishScrub();const dt=$('simDate').value,tm=$('simTime').value;if(!dt||!tm)return;let [h,m]=tm.split(':').map(Number);simT=localToUTC(dt,h+m/60,prefs.loc.zone);dir=0;updateControls();force=true}
+ $('simDate').onchange=applyTime;$('simTime').onchange=applyTime;$('simRange').oninput=e=>{const n=+e.target.value,wasPlaying=dir!==0;scrubTo(localToUTC(localDate(scrub?scrub.to:simT,prefs.loc.zone),n/60,prefs.loc.zone));if(wasPlaying)updateControls();if(!scrub)force=true};
+ $('speed').value=String(simSpeed*simDirection);$('speed').onchange=e=>{const v=+e.target.value;if(!v)return;simSpeed=Math.abs(v);simDirection=Math.sign(v);if(dir)dir=simDirection;updateControls();force=true};$('play').onclick=()=>{finishScrub();lastFrame=performance.now();dir=dir?0:simDirection;updateControls();force=true};$('live').onclick=()=>{finishScrub();sim=false;dir=0;updateControls();force=true};
  let pointer=null;canvas.addEventListener('pointerdown',e=>{if(!unlocked)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);e.preventDefault()});
  canvas.addEventListener('pointermove',e=>{if(!unlocked||!pointer||pointer.id!==e.pointerId)return;prefs.pitch=clamp(prefs.pitch+(e.clientY-pointer.y)*.25,7,65);if(!compassOn)prefs.yaw=mod(prefs.yaw-(e.clientX-pointer.x)*.7,360);pointer.x=e.clientX;pointer.y=e.clientY;force=true});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,()=>{if(pointer){pointer=null;save()}});
  let orientationHandler=e=>{if(!compassOn)return;let h=valid(e.webkitCompassHeading)?e.webkitCompassHeading:e.absolute&&valid(e.alpha)?mod(360-e.alpha,360):NaN;if(valid(h)){heading=h;gotHeading=true;$('compassStatus').textContent=tr('البوصلة نشطة. راعِ معايرة الجهاز وتصحيح الانحراف المغناطيسي عند الحاجة.','Compass active. Calibrate device and apply magnetic correction if needed.');force=true}};
  window.addEventListener('deviceorientation',orientationHandler);window.addEventListener('deviceorientationabsolute',orientationHandler);
  $('compass').onclick=async()=>{if(compassOn){compassOn=false;gotHeading=false;$('compassStatus').textContent='';updateControls();force=true;return}try{if(typeof DeviceOrientationEvent==='undefined')throw Error();if(typeof DeviceOrientationEvent.requestPermission==='function'&&(await DeviceOrientationEvent.requestPermission())!=='granted')throw Error();compassOn=true;gotHeading=false;prefs.yaw=0;updateControls();$('compassStatus').textContent=tr('بانتظار قراءة البوصلة. أمسك الجهاز أفقيًا.','Waiting for compass; hold the device flat.');force=true}catch(e){$('compassStatus').textContent=tr('لم يُمنح إذن البوصلة أو المستشعر غير متاح.','Compass permission denied or sensor not available.')}};
- $('refresh').onclick=()=>{dir=0;force=true;if(prefs.auto&&!sim&&!embedded)requestGPS(false)};
+ $('refresh').onclick=()=>{finishScrub();dir=0;force=true;if(prefs.auto&&!sim&&!embedded)requestGPS(false)};
  try{for(const z of Intl.supportedValuesOf('timeZone')){const o=document.createElement('option');o.value=z;$('zones').append(o)}}catch(e){}
  window.addEventListener('resize',()=>{force=true});document.addEventListener('visibilitychange',()=>{lastFrame=performance.now();force=true});
  populate();updateNow();requestAnimationFrame(frame);
@@ -132,7 +154,7 @@ if(embedded){
    for(const k of ['fiqh','lang','hijri','hijriBase','hijriHistory','auto'])if(r[k]!==undefined)prefs[k]=r[k];
    lastShared=JSON.stringify(sharedPrefs());save();populate();updateNow();applyingParent=false;
   }
-  if(d.type==='kitaban:active'){embeddedActive=!!d.active;if(!embeddedActive){dir=0;compassOn=false;gotHeading=false;$('compassStatus').textContent='';updateControls()}force=true}
+  if(d.type==='kitaban:active'){embeddedActive=!!d.active;if(!embeddedActive){finishScrub();dir=0;compassOn=false;gotHeading=false;$('compassStatus').textContent='';updateControls()}force=true}
  });
  const sendHeight=()=>sendParent('shams:height',{height:Math.ceil(document.querySelector('main').getBoundingClientRect().height)+2});
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(sendHeight).observe(document.querySelector('main'));

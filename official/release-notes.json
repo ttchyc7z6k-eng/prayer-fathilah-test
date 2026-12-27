@@ -1,19 +1,13 @@
 {
-  "version": "23.1.1",
-  "published": true,
-  "publishedAt": "2026-12-27T02:29:20.577Z",
+  "version": "23.1.2",
+  "published": false,
+  "publishedAt": null,
   "ar": [
-    "ثبات تسمية الكسوف والخسوف الكليين طوال مراحل الظاهرة، والجزئي بحسب الموقع",
-    "تكبير المزولة والشمس والقمر",
-    "نقل الموقع إلى اليمين وإظهار الساعة الرقمية باللون الأبيض مع الثواني",
-    "إظهار قرص القمر الخافت أثناء المحاق فوق الأفق، وعرض اسم المدينة دون فرق التوقيت",
-    "تثبيت الساعة في المنتصف واختصار أسماء المواقع الطويلة إلى اسم الدولة"
+    "إظهار قرص القمر كاملاً طوال مراحل الكسوف الشمسي، دون تغيير الحسابات الفلكية",
+    "إضافة تصحيح ومعايرة البوصلة يدويًا مع حفظ قيمة التصحيح لكل جهاز"
   ],
   "en": [
-    "Stable local eclipse type across partial and total phases",
-    "Larger sundial, Sun and Moon",
-    "Right-aligned location and white digital time with seconds",
-    "Dark new-Moon disc above the horizon and city name without UTC offset",
-    "Fixed centered clock and compact labels for long location names"
+    "Full lunar disc visible throughout solar eclipse phases, preserving astronomical calculations",
+    "Manual compass calibration with device-local saved correction"
   ]
 }

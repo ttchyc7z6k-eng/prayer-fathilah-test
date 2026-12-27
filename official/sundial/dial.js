@@ -192,11 +192,19 @@ function paintDial(ctx,W,H,st,view={},options={}){
    const halo=ctx.createRadialGradient(sky[0],sky[1],sr*.97,sky[0],sky[1],sr*2.25);halo.addColorStop(0,'#fff6d9a0');halo.addColorStop(.14,'#fff3c970');halo.addColorStop(.45,'#f5d8a52b');halo.addColorStop(1,'#f5d8a500');
    ctx.save();ctx.globalAlpha=pose.alpha;ctx.beginPath();ctx.arc(...sky,sr*2.25,0,TAU);ctx.fillStyle=halo;ctx.fill();ctx.beginPath();ctx.arc(...sky,sr,0,TAU);ctx.fillStyle='#10171a';ctx.fill();ctx.restore();
   }else if(aligned<1)sphere(...sky,sr,true,pose.alpha*(1-aligned));
-  if(celestial?.solar){const e=celestial.solar,v=skyDirection(celestial.sun,celestial.moon);
-   ctx.save();ctx.globalAlpha=pose.alpha;ctx.beginPath();ctx.arc(...sky,sr,0,TAU);ctx.clip();
-   ctx.beginPath();ctx.arc(sky[0]+v[0]*e.dist*sr,sky[1]+v[1]*e.dist*sr,e.radius*sr,0,TAU);
-   ctx.fillStyle='#10171a';ctx.fill();ctx.restore();
-   if(e.activeKind==='total'){ctx.save();ctx.strokeStyle='#ffe6b0';ctx.shadowColor='#ffb963';ctx.shadowBlur=R*.026;ctx.lineWidth=R*.003;ctx.beginPath();ctx.arc(...sky,sr*1.03,0,TAU);ctx.stroke();ctx.restore()}
+  if(celestial?.solar){
+   const e=celestial.solar,v=skyDirection(celestial.sun,celestial.moon);
+   // Keep the real angular radius ratio and separation at the enlarged Sun scale.
+   // Do not clip the eclipsing Moon to the solar disc: its entire silhouette
+   // must remain visible against the dial sky, including the non-overlapping side.
+   const mx=sky[0]+v[0]*e.dist*sr,my=sky[1]+v[1]*e.dist*sr,mr=e.radius*sr;
+   ctx.save();ctx.globalAlpha=pose.alpha;
+   if(e.activeKind==='total'){
+    // Paint the solar corona before the opaque Moon, never a bright solar rim over it.
+    ctx.strokeStyle='#ffe6b0';ctx.shadowColor='#ffb963';ctx.shadowBlur=R*.026;ctx.lineWidth=R*.003;ctx.beginPath();ctx.arc(...sky,sr*1.03,0,TAU);ctx.stroke();ctx.shadowBlur=0;
+   }
+   ctx.beginPath();ctx.arc(mx,my,mr,0,TAU);ctx.fillStyle='#080d10';ctx.fill();
+   ctx.strokeStyle='#78827899';ctx.lineWidth=Math.max(.65,R*.003);ctx.stroke();ctx.restore();
   }
   if(aligned>0){ctx.globalAlpha=pose.alpha*aligned;box3D(st.p.az,pose.rho,.097,.097,pose.z+.025-.0485,true)}
   ctx.restore();

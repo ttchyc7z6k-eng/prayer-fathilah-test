@@ -1,15 +1,11 @@
 {
-  "version": "23.1.4",
+  "version": "23.1.5",
   "published": true,
-  "publishedAt": "2026-12-27T04:04:07.000Z",
+  "publishedAt": "2026-12-27T04:59:01.830Z",
   "ar": [
-    "تغيير «الصباح» إلى «قبل الزوال» عندما يقلّ الظل الزائد على ظل الزوال عن 2/7 من طول الشاخص",
-    "تعديل تقدير رؤية القمر من التربيع الأول إلى التربيع الأخير مع مراعاة الغيوم الكثيفة",
-    "تصحيح التحقق من إصدار المزولة عند التحديث"
+    "تصحيح لون تقويم الاستهلال بحسب التقييم النهائي عند توافر الطقس، واعتماد التقييم الفلكي عند غيابه"
   ],
   "en": [
-    "Morning changes to Before solar noon when the excess shadow falls below 2/7 of the rod height",
-    "Updated Moon visibility estimates from first to last quarter, accounting for heavy cloud cover",
-    "Fixed the sundial release check during updates"
+    "Crescent calendar colours now use the overall score when weather is available, and the astronomical score otherwise"
   ]
 }

@@ -1,19 +1,19 @@
 {
-  "version": "22.2.0",
-  "published": true,
-  "publishedAt": "2026-12-26T04:09:05Z",
+  "version": "23.0.1",
+  "published": false,
+  "publishedAt": null,
   "ar": [
-    "ترتيب الإعدادات وصفحة عن التطبيق",
-    "اختيار كل مرجع بصورة مستقلة",
-    "طوية الكسوف والخسوف وشرح صلاة الآيات",
-    "ملخص التعديلات في إشعارات التحديث",
-    "تثبيت التطبيق وويدجت الصلاة والاستهلال والساعة"
+    "دمج مزولة الشمس وضحاها في الواجهة الرئيسية",
+    "محاكاة المسار الطبيعي للشمس ونقطة زمنية واضحة مع إزاحة الأرقام",
+    "تصحيح قراءة الظل قبل الزوال وتلوين الحالات الفلكية",
+    "تبسيط المحاكاة ونقل اختيار المرجع إلى أسفل المزولة",
+    "إصلاح بيانات إعلان التحديث"
   ],
   "en": [
-    "Reorganized Settings and About",
-    "Individual religious-authority selection",
-    "Eclipse timeline and Ayat prayer guide",
-    "Release summaries in update notifications",
-    "Home Screen installation and Prayer, Crescent and Clock widgets"
+    "Integrated Shams Wa Duha sundial on the home page",
+    "Natural solar path, clear time marker and moving hour labels",
+    "Correct morning shadow readout and astronomical status colours",
+    "Simplified simulation and relocated authority selector",
+    "Corrected update announcement metadata"
   ]
 }

@@ -66,7 +66,7 @@ function stateAt(t,loc,id='sistani'){
  const alignment=!shadowExists?'none':Math.abs(sunDelta)<=RAD?'sun':Math.abs(shadowDelta)<=RAD?'shadow':'none';
  const reverse=Math.abs(shadowDelta)>Math.PI/2,delta=signed(q+(reverse?Math.PI:0)-shadowAz);
  const guide={defined:shadowExists,reverse,delta,angle:Math.abs(delta)/RAD,shadowAz,qibla:q};
- const raw=sunAbove&&s.aboveNoon&&s.z>=0?p.shadow-s.z:NaN,frac=valid(raw)?Math.max(0,Math.floor(raw*7+1e-9)):null;
+ const raw=sunAbove?(t<s.transit?p.shadow:s.aboveNoon&&s.z>=0?p.shadow-s.z:NaN):NaN,frac=valid(raw)?Math.max(0,Math.floor(raw*7+1e-9)):null;
  const active=[...prev.rows,...a.rows,...n.rows].filter(r=>valid(r[1])&&valid(r[2])&&t>=r[1]&&t<r[2]);
  const night=[prev,a].find(x=>valid(x.s.mg)&&valid(x.nightEnd)&&t>=x.s.mg&&t<x.nightEnd);
  const nightThird=night?(t<night.third?'الثلث الأول من الليل':t<night.last?'الثلث الثاني من الليل':'الثلث الثالث من الليل'):null;

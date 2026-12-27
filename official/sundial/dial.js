@@ -7,9 +7,17 @@ function bands(st){
  const arr=[];for(let h=0;h<24;h+=1/12){const t=localToUTC(st.date,h+1/24,st.loc.zone);arr.push({h,c:bandColor(t,st)})}
  if(bandCache.size>30)bandCache.clear();bandCache.set(k,arr);return arr
 }
+const smooth01=x=>{const v=clamp(x);return v*v*(3-2*v)};
+function solarPose(st){
+ const altitude=st.p.alt/RAD;
+ // Retain the true three-dimensional direction. Only visual distance changes,
+ // so near the horizon the globe travels beyond the bezel before setting.
+ const distance=.881+.205*smooth01((12-altitude)/12);
+ return {visible:altitude>-.833,altitude,distance,rho:distance*Math.cos(st.p.alt),z:distance*Math.sin(st.p.alt),alpha:smooth01((altitude+.833)/.95)};
+}
 function paintDial(ctx,W,H,st,view={},options={}){
  const pitch=clamp(view.pitch??24,7,65)*RAD,yaw=-(view.heading??0)*RAD,cs=Math.cos(yaw),sn=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
- const R=Math.min(W*.467,H*.475),cx=W/2,cy=H*.515;
+ const R=Math.min(W*.43,H*.445),cx=W/2,cy=H*.515;
  const C=(x,y,z=0)=>{let rx=x*cs-y*sn,ry=x*sn+y*cs;return [cx+R*rx,cy+R*(ry*cp-z*sp)]};
  const V=(a,r,z=0)=>[Math.sin(a)*r,-Math.cos(a)*r,z],P=(a,r,z=0)=>C(...V(a,r,z));
  const poly=(pts,fill,stroke=null,lw=1)=>{if(!pts.length)return;ctx.beginPath();ctx.moveTo(...pts[0]);pts.slice(1).forEach(p=>ctx.lineTo(...p));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}};
@@ -71,7 +79,7 @@ function paintDial(ctx,W,H,st,view={},options={}){
    textAt(gd.angle.toFixed(1).replace(/\.0$/,'')+'°',P(gd.shadowAz+gd.delta/2,rr+.049,.022),.043,qCol)
   }
  }
- // Compass and each hour stay fixed in model space; no hiding or displacement.
+ // Compass stays geographically fixed; hour tick angles remain fixed.
  for(const [n,a] of [['N',0],['E',Math.PI/2],['S',Math.PI],['W',Math.PI*1.5]])textAt(n,P(a,Math.max(.14,compR*.78),.025),Math.min(.057,compR*.20),'#f5e2ae');
 
  function box3D(a,r,size,height,z=0,cyan=false){
@@ -96,9 +104,23 @@ function paintDial(ctx,W,H,st,view={},options={}){
  const sides=[];for(let i=0;i<44;i++)sides.push({i,y:(bottom[i][1]+bottom[i+1][1])/2});
  for(const {i} of sides.sort((a,b)=>a.y-b.y)){const shade=Math.pow(.5+.5*Math.cos(i*TAU/44-.8),2.8),v=Math.round(72+182*shade);poly([bottom[i],bottom[i+1],top[i+1],top[i]],'rgb('+v+','+Math.round(v*.76)+','+Math.round(v*.39)+')')}
  const [gx,gy]=C(0,0,hG+.024),cap=ctx.createRadialGradient(gx-R*.006,gy-R*.006,0,gx,gy,R*stem);cap.addColorStop(0,'#fffce0');cap.addColorStop(.38,'#ffdf91');cap.addColorStop(1,'#9a6a2c');poly(top,cap,'#f4c97a',R*.0017);
- for(let h=0;h<24;h++)textAt(h===0?'00':String(h),P(hourAngle(h,st),.776,.022),.056,'#f7e6bd');
- // One muted marker follows civil time after the actual Sun disappears below the disc.
- const dot=P(angleAt(st.t,st),.881,.023);
+ // One independent, high-contrast time point on the coloured civil-hour ring.
+ const timeA=angleAt(st.t,st),markerRadius=.881,dot=P(timeA,markerRadius,.023);
+ const pose=solarPose(st),sky=pose.visible?P(st.p.az,pose.rho,pose.z+.025):null;
+ // Every hour remains legible; only its radial label position changes. The
+ // tick and the time point remain fixed on their correct civil-time angles.
+ const labels=[];
+ for(let h=0;h<24;h++){
+  const a=hourAngle(h,st),base=P(a,.776,.022),nearTime=smooth01(1-Math.abs(signed(a-timeA))/(Math.PI/12));
+  const nearSun=sky?smooth01((.145-Math.hypot(base[0]-sky[0],base[1]-sky[1])/R)/.105)*pose.alpha:0;
+  let shift=.088*Math.max(nearTime,nearSun);
+  if(nearSun>nearTime&&sky){
+   const inner=P(a,.776-shift,.022),outer=P(a,.776+.031*nearSun,.022);
+   if(Math.hypot(...[inner[0]-sky[0],inner[1]-sky[1]])<Math.hypot(...[outer[0]-sky[0],outer[1]-sky[1]]))shift=nearTime>.12?.088*nearTime:-.031*nearSun;
+  }
+  labels.push({h,a,r:.776-shift,p:P(a,.776-shift,.022)});
+ }
+
  function sphere(x,y,r,warm=true,alpha=1){
   ctx.save();ctx.globalAlpha=alpha;const gr=ctx.createRadialGradient(x-r*.30,y-r*.35,r*.07,x,y,r);const stops=warm?['#fffbd0','#fff0a1','#e3a33c','#92511d']:['#b0c6c9','#788f97','#34474e','#26323a'];stops.forEach((c,i)=>gr.addColorStop([0,.28,.74,1][i],c));if(warm){ctx.shadowColor='#fbb23f';ctx.shadowBlur=r*.6}
   ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=gr;ctx.fill();ctx.strokeStyle=warm?'#ffe2a0':'#92a7a155';ctx.lineWidth=R*.0018;ctx.stroke();
@@ -112,24 +134,25 @@ function paintDial(ctx,W,H,st,view={},options={}){
   }
   ctx.restore()
  }
- const daytimeFactor=clamp((st.p.alt/RAD+.833)/1.7);
- // Civil-time marker is distinct from the true-azimuth solar projection.
- if(st.day)line([P(angleAt(st.t,st),.827,.024),P(angleAt(st.t,st),.853,.024)],'#fff0c5',R*.005);
- else sphere(...dot,R*.019,false,.92);
- if(st.p.alt>=-.833*RAD){
-  // Spherical orbit: radial projection cos(alt), vertical height sin(alt).
-  // At negative altitude the sphere sinks behind the horizon; its time dot remains.
-  const rho=.881*Math.cos(st.p.alt),height=.881*Math.sin(st.p.alt),[sx,sy,sz]=V(st.p.az,rho,height),ground=C(sx,sy,.025),sky=C(sx,sy,sz+.025);
-  line([ground,sky],'#ffdb8a99',R*.0025,[R*.006,R*.009]);sphere(...ground,R*.009,true,.9);
-  if(st.alignment==='sun')box3D(st.p.az,rho,.097,.097,Math.max(0,height),true);
-  else if(daytimeFactor>0){
-   // A low solar globe is occulted at the projected surface, rather than
-   // travelling across the night band as a bright object.
-   ctx.save();
-   const sr=R*.043;
-   if(st.p.alt<3*RAD){ctx.beginPath();ctx.rect(0,0,W,ground[1]+sr*clamp((st.p.alt/RAD+.833)/3.833));ctx.clip()}
-   sphere(...sky,sr,true,daytimeFactor);ctx.restore();
+ // The natural solar globe is separate from the single civil-time point.
+ // No false vertical tether or second ground-projection dot.
+ if(pose.visible&&pose.alpha>0){
+  ctx.save();
+  const sr=R*.043;
+  // At the horizon, show only the part outside the projected plate silhouette.
+  if(pose.altitude<.2){
+   const [px,py]=C(0,0,0);
+   ctx.beginPath();ctx.rect(0,0,W,H);ctx.ellipse(px,py,R,R*cp,0,0,TAU);ctx.clip('evenodd');
   }
+  if(st.alignment==='sun'&&pose.alpha>.95)box3D(st.p.az,pose.rho,.097,.097,pose.z+.025,true);
+  else sphere(...sky,sr,true,pose.alpha);
+  ctx.restore();
  }
- return {gnomonHeight:hG,zeroRadius:r0,compassRadius:compR,sunAltitude:st.p.alt/RAD,activeRing:st.sunAbove&&st.t>=st.s.transit&&st.frac!==null?[0,2,4,6,7,14].filter(x=>x<=st.frac).pop():null,projection:st.day?P(st.p.az,.881*Math.cos(st.p.alt),.025):null,solarCenter:st.day?P(st.p.az,.881*Math.cos(st.p.alt),.881*Math.sin(st.p.alt)+.025):null}
+ // Always mark the exact civil hour, even when the true Sun is projected over
+ // a different segment. A dark outline separates the marker from every band.
+ ctx.save();ctx.beginPath();ctx.arc(...dot,R*.033,0,TAU);ctx.fillStyle='#0b1914';ctx.fill();ctx.restore();
+ sphere(...dot,R*.026,st.day,1);
+ ctx.beginPath();ctx.arc(...dot,R*.029,0,TAU);ctx.strokeStyle=st.day?'#fff1c8':'#a9c5cf';ctx.lineWidth=R*.0035;ctx.stroke();
+ for(const l of labels)textAt(l.h===0?'00':String(l.h),l.p,.056,'#f7e6bd');
+ return {gnomonHeight:hG,zeroRadius:r0,compassRadius:compR,sunAltitude:pose.altitude,activeRing:st.sunAbove&&st.t>=st.s.transit&&st.frac!==null?[0,2,4,6,7,14].filter(x=>x<=st.frac).pop():null,marker:{angle:timeA,radius:markerRadius,center:dot},labels,solarPose:pose,solarCenter:sky};
 }

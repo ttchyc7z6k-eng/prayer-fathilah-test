@@ -1,5 +1,5 @@
 /* Local application state and controls. No network calls, no tracking. */
-const $=id=>document.getElementById(id),VERSION='1.0.1',embedded=window.parent!==undefined&&window.parent!==window&&new URLSearchParams(location.search||'').get('embed')==='1',KEY=embedded?'kitaban-sundial-view':'shams-v1-prefs',defaultLoc={ar:'الكويت',en:'Kuwait',lat:29.27,lon:48.02,zone:'Asia/Kuwait'};
+const $=id=>document.getElementById(id),VERSION='1.0.2',embedded=window.parent!==undefined&&window.parent!==window&&new URLSearchParams(location.search||'').get('embed')==='1',KEY=embedded?'kitaban-sundial-view':'shams-v1-prefs',defaultLoc={ar:'الكويت',en:'Kuwait',lat:29.27,lon:48.02,zone:'Asia/Kuwait'};
 const cities=[
 ['الكويت','Kuwait',29.27,48.02,'Asia/Kuwait'],['المنامة','Manama',26.22,50.59,'Asia/Bahrain'],['الرياض','Riyadh',24.71,46.68,'Asia/Riyadh'],['القطيف','Qatif',26.56,50,'Asia/Riyadh'],['الدمام','Dammam',26.42,50.09,'Asia/Riyadh'],['الأحساء','Al-Ahsa',25.38,49.59,'Asia/Riyadh'],['جدة','Jeddah',21.54,39.17,'Asia/Riyadh'],['مكة','Makkah',21.42,39.83,'Asia/Riyadh'],['المدينة المنورة','Medina',24.47,39.61,'Asia/Riyadh'],['الدوحة','Doha',25.29,51.53,'Asia/Qatar'],['دبي','Dubai',25.2,55.27,'Asia/Dubai'],['أبوظبي','Abu Dhabi',24.45,54.38,'Asia/Dubai'],['مسقط','Muscat',23.59,58.4,'Asia/Muscat'],['بغداد','Baghdad',33.31,44.37,'Asia/Baghdad'],['البصرة','Basra',30.51,47.81,'Asia/Baghdad'],['النجف','Najaf',32,44.33,'Asia/Baghdad'],['كربلاء','Karbala',32.62,44.02,'Asia/Baghdad'],['بيروت','Beirut',33.89,35.5,'Asia/Beirut'],['دمشق','Damascus',33.51,36.29,'Asia/Damascus'],['عمّان','Amman',31.95,35.93,'Asia/Amman'],['القاهرة','Cairo',30.04,31.24,'Africa/Cairo'],['طهران','Tehran',35.69,51.39,'Asia/Tehran'],['مشهد','Mashhad',36.3,59.61,'Asia/Tehran'],['قم','Qom',34.64,50.88,'Asia/Tehran'],['إسطنبول','Istanbul',41.01,28.98,'Europe/Istanbul'],['لندن','London',51.51,-.13,'Europe/London'],['بريستول','Bristol',51.45,-2.59,'Europe/London'],['باريس','Paris',48.86,2.35,'Europe/Paris'],['تورونتو','Toronto',43.65,-79.38,'America/Toronto'],['نيويورك','New York',40.71,-74.01,'America/New_York'],['لوس أنجلوس','Los Angeles',34.05,-118.24,'America/Los_Angeles'],['سيدني','Sydney',-33.87,151.21,'Australia/Sydney'],['جاكرتا','Jakarta',-6.2088,106.8456,'Asia/Jakarta'],['سورابايا','Surabaya',-7.2575,112.7521,'Asia/Jakarta'],['سنغافورة','Singapore',1.3521,103.8198,'Asia/Singapore'],['كوالالمبور','Kuala Lumpur',3.139,101.6869,'Asia/Kuala_Lumpur'],['ترومسو','Tromsø',69.6492,18.9553,'Europe/Oslo']
 ].map(([ar,en,lat,lon,zone])=>({ar,en,lat,lon,zone}));
@@ -41,7 +41,7 @@ function homeFiqhChooser(){
 }
 function updateControls(){
  $('qToggle').setAttribute('aria-pressed',String(prefs.qibla));$('viewBtn').setAttribute('aria-pressed',String(unlocked));$('lockText').textContent=unlocked?tr('مفتوحة','Unlocked'):tr('مثبتة','Locked');$('dial').classList.toggle('unlocked',unlocked);
- $('simBtn').setAttribute('aria-pressed',String(sim));$('simPanel').hidden=!sim;
+ $('simBtn').setAttribute('aria-pressed',String(sim));$('simPanel').hidden=!sim;$('clockLine').hidden=sim;
  $('compass').setAttribute('aria-pressed',String(compassOn));$('compassLabel').textContent=compassOn?tr('إيقاف البوصلة','Disable compass'):tr('تشغيل البوصلة','Enable compass');$('compassCorrection').hidden=!compassOn;
  $('play').setAttribute('aria-pressed',String(dir!==0));$('play').textContent=dir!==0?'Ⅱ':simDirection<0?'◀':'▶';$('play').setAttribute('aria-label',dir!==0?tr('إيقاف المحاكاة','Pause simulation'):tr('تشغيل المحاكاة','Play simulation'));
 } 
@@ -52,15 +52,17 @@ function clockText(t){const p=fmtParts(t,prefs.loc.zone);return pad(p.hour)+':'+
 function naturalText(n){let map={'قبل الزوال':'Before solar noon','الزوال':'Solar noon','بداية الزوال':'Start of solar noon','الشروق':'Sunrise','الغروب':'Sunset','بعد الزوال':'After solar noon','الفجر الصادق':'True dawn','الثلث الأول من الليل':'First third of night','الثلث الثاني من الليل':'Second third of night','الثلث الأخير من الليل':'Last third of night','الثلث الثالث من الليل':'Third of night','منتصف الليل الشرعي':'Islamic midnight','الليل':'Night'};return tr(n,map[n]||n)}
 const prayerEn={'الفجر':'Fajr','الظهر':'Dhuhr','العصر':'Asr','المغرب':'Maghrib','العشاء':'Isha','صلاة الليل':'Night prayer'};
 function makeSpan(s,c){let e=document.createElement('span');e.textContent=s;e.style.color=c;return e}
+const naturalColors={'الشروق':'#e4c58b','الغروب':'#ed9c56','الفجر الصادق':'#9ddbf7','قبل الزوال':'#a9afaa','الزوال':'#f3d36a','بداية الزوال':'#f3d36a','بعد الزوال':'#e9c67a','منتصف الليل الشرعي':'#ffa668','الثلث الأول من الليل':'#aec7dc','الثلث الثاني من الليل':'#a6c8b6','الثلث الثالث من الليل':'#a1ddb4','الليل':'#aec7dc'};
+function naturalColor(n){return naturalColors[n]||'#b9cfbb'}
 function stateText(s){
  $('phase').replaceChildren();
  if(s.adhan){const [name,,tint]=s.adhan,enNames={'الفجر':'Fajr','الظهرين':'Dhuhr and Asr','العشاءين':'Maghrib and Isha'};$('phase').append(makeSpan(tr('حان الآن موعد أذان '+name,'It is time for the '+enNames[name]+' adhan'),tint))}
  if(s.active.length){for(const [name,,,color] of s.active)$('phase').append(makeSpan(tr('فضيلة '+name,prayerEn[name]+' Fathilah'),color))}
- else if(!s.adhan||['الشروق','الغروب','بداية الزوال','الفجر الصادق'].includes(s.natural))$('phase').append(makeSpan(naturalText(s.natural),'#b9cfbb'));
+ else if(!s.adhan||['الشروق','الغروب','بداية الزوال','الفجر الصادق'].includes(s.natural))$('phase').append(makeSpan(naturalText(s.natural),naturalColor(s.natural)));
  if(s.midnight&&(s.natural!=='منتصف الليل الشرعي'||s.active.length||s.adhan))$('phase').append(makeSpan(naturalText('منتصف الليل الشرعي'),'#ffa668'));
- if(s.nightThird&&(s.natural!==s.nightThird||s.active.length||s.adhan)){const el=makeSpan(naturalText(s.nightThird),'#b9cfbb');el.className='nightThird';$('phase').append(el)}
+ if(s.nightThird&&(s.natural!==s.nightThird||s.active.length||s.adhan)){const el=makeSpan(naturalText(s.nightThird),naturalColor(s.nightThird));el.className='nightThird';$('phase').append(el)}
  $('fraction').textContent=s.frac===null?'—':s.frac+'/7';$('fraction').style.color=s.t<s.s.transit&&s.sunAbove?'#a9afaa':s.sunAbove?'#9cf1df':'#a9afaa';
- $('shadowLength').hidden=!s.sunAbove||!valid(s.p.shadow);$('shadowLength').textContent=s.sunAbove&&valid(s.p.shadow)?tr('الظل الفعلي: ','Actual shadow: ')+(s.p.shadow*7).toFixed(1)+'/7':'';
+ $('shadowLength').hidden=!s.sunAbove||!valid(s.p.shadow)||s.frac>=100;$('shadowLength').textContent=!$('shadowLength').hidden?tr('الظل الفعلي: ','Actual shadow: ')+(s.p.shadow*7).toFixed(1)+'/7':'';
  $('angleCell').hidden=!prefs.qibla;$('angleValue').textContent=s.guide.defined?s.guide.angle.toFixed(1).replace(/\.0$/,'')+'°':'—';
  if(s.guide.defined){const side=s.guide.delta>=0?tr('يمين','right'):tr('يسار','left');$('angleText').textContent=s.alignment==='shadow'?tr('القبلة باتجاه الظل','Qibla along shadow'):s.alignment==='sun'?tr('القبلة عكس اتجاه الظل','Qibla opposite shadow'):prefs.lang==='ar'?side+' الظل':(s.guide.reverse?'From the shadow, opposite direction, ':'From shadow, ')+side}
  else $('angleText').textContent=tr('لا ظل شمسي قابل للقياس','No measurable solar shadow');
@@ -71,7 +73,7 @@ function stateText(s){
  $('greg').textContent=new Intl.DateTimeFormat(l,{timeZone:prefs.loc.zone,day:'numeric',month:'long',year:'numeric'}).format(d);
  $('hijri').textContent=new Intl.DateTimeFormat(tr('ar-KW-u-ca-islamic-civil-nu-arab','en-GB-u-ca-islamic-civil'),{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(new Date(Date.parse(s.date+'T00:00:00Z')+offsetOn(s.date)*D));
  $('notice').hidden=!s.unavailable;$('notice').textContent=tr('بعض الظواهر الفلكية غير متحققة في هذا اليوم؛ لا تُعيَّن لها أوقات افتراضية.','Some solar events do not occur on this date; no synthetic times are assigned.');
- $('simBanner').hidden=!sim;$('simBanner').textContent=tr('محاكاة','Simulation');$('digitalClock').textContent=clockText(s.t);
+ $('clockLine').hidden=sim;$('simBanner').hidden=true;$('digitalClock').textContent=clockText(s.t);
 }
 function syncSimulation(){if(!sim)return;const p=fmtParts(simT,prefs.loc.zone);if(document.activeElement!==$('simDate'))$('simDate').value=localDate(simT,prefs.loc.zone);if(document.activeElement!==$('simTime'))$('simTime').value=pad(p.hour)+':'+pad(p.minute);if(document.activeElement!==$('simRange'))$('simRange').value=p.hour*60+p.minute}
 const canvas=$('dial'),ctx=canvas.getContext('2d');

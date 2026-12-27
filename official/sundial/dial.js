@@ -12,8 +12,10 @@ function solarPose(st){
  const altitude=st.p.alt/RAD;
  // A fixed-radius celestial sphere: no artificial change in solar speed.
  // Its horizontal projection grows naturally as the Sun approaches the horizon.
- const distance=1.086;
- return {visible:altitude>-.833,altitude,distance,rho:distance*Math.cos(st.p.alt),z:distance*Math.sin(st.p.alt),alpha:smooth01((altitude+.833)/1.25)};
+ const distance=1.086,position=st.celestial?.sun||st.p;
+ // Rendering uses the same topocentric ephemeris for both bodies. Keep the
+ // established prayer schedule and apparent-rise visibility gate unchanged.
+ return {visible:altitude>-.833,altitude,distance,az:position.az,rho:distance*Math.cos(position.alt),z:distance*Math.sin(position.alt),alpha:smooth01((altitude+.833)/1.25)};
 }
 function paintDial(ctx,W,H,st,view={},options={}){
  const pitch=clamp(view.pitch??24,7,65)*RAD,yaw=-(view.heading??0)*RAD,cs=Math.cos(yaw),sn=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
@@ -115,7 +117,7 @@ function paintDial(ctx,W,H,st,view={},options={}){
  const [gx,gy]=C(0,0,hG+.024),cap=ctx.createRadialGradient(gx-R*.006,gy-R*.006,0,gx,gy,R*stem);cap.addColorStop(0,'#fffce0');cap.addColorStop(.38,'#ffdf91');cap.addColorStop(1,'#9a6a2c');poly(top,cap,'#f4c97a',R*.0017);
  // One independent, high-contrast time point on the coloured civil-hour ring.
  const timeA=angleAt(st.t,st),markerRadius=.881,dot=P(timeA,markerRadius,.023);
- const pose=solarPose(st),sky=pose.visible?P(st.p.az,pose.rho,pose.z+.025):null;
+ const pose=solarPose(st),sky=pose.visible?P(pose.az,pose.rho,pose.z+.025):null;
  // Every hour remains legible; only its radial label position changes. The
  // tick and the time point remain fixed on their correct civil-time angles.
  const labels=[];
@@ -155,10 +157,45 @@ function paintDial(ctx,W,H,st,view={},options={}){
   const a=skyPos(from),b=skyPos(to),dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy);
   return n>1e-6?[dx/n,dy/n]:[1,0]
  }
+ // The Moon has ONE display position and size, irrespective of eclipse
+ // status. Near conjunction the exaggerated on-screen discs require an
+ // enlarged angular separation; outside conjunction it smoothly reverts
+ // to the natural celestial sphere, never jumping at C1/C4.
+ function moonDisplay(c){
+  if(!c)return null;
+  const origin=skyPos(c.sun),raw=skyPos(c.moon),sr=R*.055,normalRadius=R*.050;
+  const dx=raw[0]-origin[0],dy=raw[1]-origin[1],physical=Math.hypot(dx,dy);
+  const sep=separation(c.sun,c.moon),contact=c.rs+c.rm,scale=sr/c.rs;
+  const ratio=c.rm/c.rs,actualRadius=sr*ratio;
+  const near=1-smooth01((sep-3*RAD)/(15*RAD));
+  const radius=normalRadius+(actualRadius-normalRadius)*near;
+  // Exact angular geometry within contact; a smooth, saturating transition
+  // outside contact prevents a sudden magnification or false occultation.
+  const width=.28*RAD;
+  const compressed=sep<=contact?sep:contact+width*(-Math.expm1(-(sep-contact)/width));
+  const projectedPerRad=sep>1e-12?physical/sep:0;
+  const extra=Math.max(0,scale-projectedPerRad)*compressed;
+  const fade=1-smooth01(Math.max(0,physical-projectedPerRad*contact-.025*R)/Math.max(extra*2.5,.15*R));
+  let distance=physical+extra*fade*near;
+  if(sep<=contact)distance=scale*sep;
+  // Both discs are enlarged, so outside actual contact they must not overlap
+  // just because the projection compresses their angular separation.
+  if(sep>contact&&sep<3*RAD)distance=Math.max(distance,sr+radius);
+  // Use the projected celestial direction, with a tangent-derived fallback
+  // for a coincident projection. No eclipse-state-dependent position.
+  let ux=physical>1e-9?dx/physical:1,uy=physical>1e-9?dy/physical:0;
+  if(physical<=1e-9&&sep>1e-9){
+   const a=c.sun.az,b=c.sun.alt,u=celestialVector(a,b),v=celestialVector(c.moon.az,c.moon.alt);
+   const east=[Math.cos(a),Math.sin(a),0],up=[-Math.sin(a)*Math.sin(b),Math.cos(a)*Math.sin(b),Math.cos(b)];
+   const ex=dot3(v,east),ey=dot3(v,up),n=Math.hypot(ex,ey)||1;ux=ex/n;uy=-ey/n;
+  }
+  return {center:[origin[0]+ux*distance,origin[1]+uy*distance],radius,sep,distance,alpha:smooth01((c.moon.alt/RAD+.23)/1),visible:c.moon.alt>=-.004};
+ }
+ const moonPose=moonDisplay(celestial);
  function moonDisk(moon,lunar,illum,sun){
   if(moon.alt<-.004)return; // Keep the new Moon as a dark disc above the horizon.
-  const [x,y]=skyPos(moon),r=R*.050,light=skyDirection(moon,sun);
-  ctx.save();ctx.globalAlpha=smooth01((moon.alt/RAD+.23)/1);
+  const [x,y]=moonPose.center,r=moonPose.radius,light=skyDirection(moon,sun);
+  ctx.save();ctx.globalAlpha=moonPose.alpha;
   ctx.translate(x,y);ctx.rotate(Math.atan2(light[1],light[0]));
   const dark=illum<.006;
   ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fillStyle=dark?'#080d10':'#27332c';ctx.fill();
@@ -193,11 +230,11 @@ function paintDial(ctx,W,H,st,view={},options={}){
    ctx.save();ctx.globalAlpha=pose.alpha;ctx.beginPath();ctx.arc(...sky,sr*2.25,0,TAU);ctx.fillStyle=halo;ctx.fill();ctx.beginPath();ctx.arc(...sky,sr,0,TAU);ctx.fillStyle='#10171a';ctx.fill();ctx.restore();
   }else if(aligned<1)sphere(...sky,sr,true,pose.alpha*(1-aligned));
   if(celestial?.solar){
-   const e=celestial.solar,v=skyDirection(celestial.sun,celestial.moon);
+   const e=celestial.solar;
    // Keep the real angular radius ratio and separation at the enlarged Sun scale.
    // Do not clip the eclipsing Moon to the solar disc: its entire silhouette
    // must remain visible against the dial sky, including the non-overlapping side.
-   const mx=sky[0]+v[0]*e.dist*sr,my=sky[1]+v[1]*e.dist*sr,mr=e.radius*sr;
+   const [mx,my]=moonPose.center,mr=moonPose.radius;
    ctx.save();ctx.globalAlpha=pose.alpha;
    if(e.activeKind==='total'){
     // Paint the solar corona before the opaque Moon, never a bright solar rim over it.
@@ -206,14 +243,14 @@ function paintDial(ctx,W,H,st,view={},options={}){
    ctx.beginPath();ctx.arc(mx,my,mr,0,TAU);ctx.fillStyle='#080d10';ctx.fill();
    ctx.strokeStyle='#78827899';ctx.lineWidth=Math.max(.65,R*.003);ctx.stroke();ctx.restore();
   }
-  if(aligned>0){ctx.globalAlpha=pose.alpha*aligned;box3D(st.p.az,pose.rho,.097,.097,pose.z+.025-.0485,true)}
+  if(aligned>0){ctx.globalAlpha=pose.alpha*aligned;box3D(pose.az,pose.rho,.097,.097,pose.z+.025-.0485,true)}
   ctx.restore();
  }
  // The enlarged display discs can overlap during an ordinary conjunction,
  // even without a real eclipse. Preserve the dark lunar disc outside the Sun
  // and trace its true screen position subtly over the overlap; never fake an eclipse.
  if(celestial&&options.moon!==false&&!celestial.solar&&celestial.illum<.006&&celestial.moon.alt>=0&&sky&&pose.alpha>0){
-  const [mx,my]=skyPos(celestial.moon),mr=R*.050,sr=R*.055;
+  const [mx,my]=moonPose.center,mr=moonPose.radius,sr=R*.055;
   if(Math.hypot(mx-sky[0],my-sky[1])<mr+sr){
    ctx.save();ctx.globalAlpha=smooth01((celestial.moon.alt/RAD+.23)/1);
    ctx.beginPath();ctx.arc(mx,my,mr,0,TAU);ctx.strokeStyle='#69736fb0';ctx.lineWidth=Math.max(.65,R*.003);ctx.setLineDash([R*.012,R*.009]);ctx.stroke();ctx.restore();
@@ -227,5 +264,5 @@ function paintDial(ctx,W,H,st,view={},options={}){
  ctx.beginPath();ctx.arc(...dot,R*.029,0,TAU);ctx.strokeStyle='#a9c5cf';ctx.lineWidth=R*.0035;ctx.stroke();
  if(pose.alpha>0){ctx.save();ctx.globalAlpha=pose.alpha;ctx.strokeStyle='#fff1c8';ctx.stroke();ctx.restore()}
  for(const l of labels)textAt(l.h===0?'00':String(l.h),l.p,.056,'#f7e6bd');
- return {gnomonHeight:hG,zeroRadius:r0,compassRadius:compR,sunAltitude:pose.altitude,activeRing,marker:{angle:timeA,radius:markerRadius,center:dot},labels,solarPose:pose,solarCenter:sky};
+ return {gnomonHeight:hG,zeroRadius:r0,compassRadius:compR,sunAltitude:pose.altitude,activeRing,marker:{angle:timeA,radius:markerRadius,center:dot},labels,solarPose:pose,solarCenter:sky,moonPose};
 }

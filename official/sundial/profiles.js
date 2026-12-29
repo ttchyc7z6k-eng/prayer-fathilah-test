@@ -3,6 +3,7 @@ const fiqhProfiles=Object.freeze({
  sistani:{dayLate:'owed',nightLate:'owed',ar:'السيستاني',en:'Al-Sistani',d:4,a:2,b:6,night:'dawn',isha:'twilight',np:1/2,source:'منهاج الصالحين، ج 1، م 502–505',sourceEn:'Minhaj al-Salihin, vol. 1, rulings 502–505'},
  khamenei:{dayLate:'qada',nightLate:'owed',ar:'الخامنئي',en:'Khamenei',d:7,a:4,b:14,night:'dawn',isha:'twilight',np:1/2,source:'استفتاءات أوقات الصلاة؛ منتخب الأحكام',sourceEn:'Prayer-time rulings; Selected Rulings'},
  khoei:{dayLate:'qada',nightLate:'owed',ar:'الخوئي',en:'Al-Khoei',d:7,a:0,b:14,night:'sunrise',isha:'twilight',np:1/2,source:'منهاج الصالحين، ج 1، أوقات الفرائض والنوافل',sourceEn:'Minhaj al-Salihin, vol. 1, prayer times'},
+ shirazis:{dayLate:'reference',nightLate:'reference',ar:'محمد الشيرازي وصادق الشيرازي',en:'Muhammad al-Shirazi & Sadiq al-Shirazi',d:7,a:0,b:14,night:'dawn',isha:'maghrib',np:1/2,source:'الفقه، ج 17، وحاشية العروة الوثقى، ج 1',sourceEn:'Al-Fiqh 17 and Hashiyat al-Urwa 1'},
  wahidSadr:{dayLate:'qada',nightLate:'owed',ar:'الوحيد الخراساني ومحمد محمد صادق الصدر',en:'Wahid Khorasani & Muhammad Muhammad Sadiq al-Sadr',d:7,a:0,b:14,night:'dawn',isha:'twilight',np:1/2,source:'منهاج الصالحين للوحيد، م 502–505؛ منهج الصالحين للصدر، م 615، 620–624',sourceEn:'Wahid, Minhaj al-Salihin, 502–505; Al-Sadr, Manhaj al-Salihin, 615, 620–624',note:'حُسب الليل إلى الفجر وفق الاحتياط المعتمد في هذه المجموعة.',noteEn:'For this group the app uses the precautionary sunset-to-dawn calculation.'},
  hakims:{dayLate:'qada',nightLate:'owed',ar:'محسن الحكيم ومحمد سعيد الحكيم',en:'Muhsin al-Hakim & Muhammad Saeed al-Hakim',d:2,a:2,b:4,night:'dawn',isha:'twilight',np:1/2,source:'منهاج الصالحين لمحسن الحكيم، م 5–8؛ منهاج الصالحين لمحمد سعيد الحكيم، م 12، 18–21',sourceEn:'Muhsin al-Hakim, Minhaj al-Salihin, 5–8; Muhammad Saeed al-Hakim, 12, 18–21'},
  baqirFayyad:{dayLate:'qada',nightLate:'qada',ar:'محمد باقر الصدر والفياض',en:'Muhammad Baqir al-Sadr & Al-Fayyad',d:7,a:0,b:14,shadow:'east',night:'dawn',isha:'maghrib',np:1/2,source:'الفتاوى الواضحة، الفقرات 19، 29، 33، 40، 43؛ منهاج الصالحين للفياض، م 503–507',sourceEn:'Al-Fatawa al-Wadiha, 19, 29, 33, 40, 43; Al-Fayyad, Minhaj al-Salihin, 503–507',note:'اعتمد التطبيق الثلث الأول لفضيلة العشاء عند الشيخ الفياض على نحو الاحتياط.',noteEn:'For Al-Fayyad, the app adopts the first third as a precaution for Isha Fathilah.'},
@@ -13,6 +14,8 @@ const fiqhProfiles=Object.freeze({
 // Preserve the nine timing groups as the calculation basis; select persons independently.
 const legacyGroupIds=['wahidSadr','hakims','baqirFayyad'];
 const individualProfiles=Object.freeze({
+ muhammadShirazi:{...fiqhProfiles.shirazis,ar:'محمد الشيرازي',en:'Muhammad al-Shirazi',source:'الفقه، ج 17، ص 110–124 و251',sourceEn:'Al-Fiqh, vol. 17, pp. 110–124 and 251'},
+ sadiqShirazi:{...fiqhProfiles.shirazis,ar:'صادق الشيرازي',en:'Sadiq al-Shirazi',nightLate:'owed',source:'حاشية العروة الوثقى، ج 1، ص 534 و543 و545',sourceEn:'Hashiyat al-Urwa, vol. 1, pp. 534, 543 and 545'},
  wahid:{...fiqhProfiles.wahidSadr,ar:'الوحيد الخراساني',en:'Wahid Khorasani',source:'منهاج الصالحين، م 502–505',sourceEn:'Minhaj al-Salihin, 502–505'},
  muhammadSadr:{...fiqhProfiles.wahidSadr,ar:'محمد محمد صادق الصدر',en:'Muhammad Muhammad Sadiq al-Sadr',source:'منهج الصالحين، م 615، 620–624',sourceEn:'Manhaj al-Salihin, 615, 620–624'},
  muhsinHakim:{...fiqhProfiles.hakims,ar:'محسن الحكيم',en:'Muhsin al-Hakim',source:'منهاج الصالحين، م 5–8',sourceEn:'Minhaj al-Salihin, 5–8'},
@@ -20,6 +23,6 @@ const individualProfiles=Object.freeze({
  baqirSadr:{...fiqhProfiles.baqirFayyad,ar:'محمد باقر الصدر',en:'Muhammad Baqir al-Sadr',source:'الفتاوى الواضحة، الفقرات 19، 29، 33، 40، 43',sourceEn:'Al-Fatawa al-Wadiha, 19, 29, 33, 40, 43',note:'',noteEn:''},
  fayyad:{...fiqhProfiles.baqirFayyad,ar:'الفياض',en:'Al-Fayyad',source:'منهاج الصالحين، م 503–507',sourceEn:'Minhaj al-Salihin, 503–507'}
 });
-const fiqhChoiceIds=['unified','sistani','khamenei','khoei','wahid','muhammadSadr','muhsinHakim','saeedHakim','baqirSadr','fayyad','rouhani','mudarrisi','ahsai'];
+const fiqhChoiceIds=['unified','sistani','khamenei','khoei','muhammadShirazi','sadiqShirazi','wahid','muhammadSadr','muhsinHakim','saeedHakim','baqirSadr','fayyad','rouhani','mudarrisi','ahsai'];
 const fiqhChoices=fiqhChoiceIds.map(id=>[id,individualProfiles[id]||fiqhProfiles[id]]);
 function getFiqh(id=prefs.fiqh){return Object.hasOwn(individualProfiles,id)?individualProfiles[id]:Object.hasOwn(fiqhProfiles,id)?fiqhProfiles[id]:fiqhProfiles.sistani}

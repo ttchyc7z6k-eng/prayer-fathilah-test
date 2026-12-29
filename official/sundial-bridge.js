@@ -8,7 +8,7 @@
  const send=(type,data={})=>{if(ready&&frame.contentWindow)frame.contentWindow.postMessage({type,...data},origin)};
  function snapshot(){
   const city=prayerCities[prefs.cityIndex],auto=!!prefs.auto,ar=auto?(prefs.name||'موقعي الحالي'):(city?.[0]||prefs.name||'موقع مخصص'),en=auto?(city&&cityEN[prefs.cityIndex]||prefs.name||'My location'):(cityEN[prefs.cityIndex]||prefs.name||'Custom location');
-  return {loc:{ar,en,lat:prefs.lat,lon:prefs.lon,zone:prefs.zone},auto,fiqh:prefs.fiqh,lang:prefs.lang,hijri:prefs.hijri,hijriBase:prefs.hijriBase??prefs.hijri,hijriHistory:prefs.hijriHistory||[]};
+  return {loc:{ar,en,lat:prefs.lat,lon:prefs.lon,zone:prefs.zone,dawn:prefs.dawn},auto,fiqh:prefs.fiqh,lang:prefs.lang,hijri:prefs.hijri,hijriBase:prefs.hijriBase??prefs.hijri,hijriHistory:prefs.hijriHistory||[]};
  }
  function syncPrefs(force=false){
   regular.textContent=prefs.lang==='en'?'Prayer times':'مواقيت الصلاة';

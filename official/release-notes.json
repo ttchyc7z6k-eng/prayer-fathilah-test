@@ -1,13 +1,17 @@
 {
-  "version": "23.2.0",
+  "version": "23.2.1",
   "published": true,
-  "publishedAt": "2026-12-29T07:42:46.570Z",
+  "publishedAt": "2026-12-29T14:30:25.447Z",
   "ar": [
-    "ضبط الفجر بحسب الموقع والموسم، والإمساك قبله بعشر دقائق، واحتياط قابل للتعديل من 0 إلى 20 دقيقة قبل بداية الفضيلة.",
-    "إضافة السيد محمد الشيرازي والسيد صادق الشيرازي بخيارين مستقلين وبند مشترك في أحكام المراجع."
+    "توضيح نية الظهرين بعد الغروب عند السيدين محمد وصادق الشيرازي.",
+    "إظهار المرجع المختار بعلامة ✓ حتى الضغط على «تم».",
+    "فصل تحديد الموقع تلقائيًا عن الاختيار اليدوي واعتماد المدينة بلمسة واحدة.",
+    "تأكيد حفظ وقت الفجر اليدوي وإظهار الوقت المحفوظ."
   ],
   "en": [
-    "Adjust Fajr by location and season. Imsak is ten minutes earlier. Set a 0–20 minute precaution before Fathilah.",
-    "Select Muhammad or Sadiq al-Shirazi separately and view their rulings together."
+    "Clarified the intention for Dhuhr and Asr after sunset for both Shirazi selections.",
+    "The selected authority stays marked with a check until you tap Done.",
+    "Automatic location is separate from manual selection. Tap a city to apply it.",
+    "Manual Fajr settings now confirm the saved time."
   ]
 }

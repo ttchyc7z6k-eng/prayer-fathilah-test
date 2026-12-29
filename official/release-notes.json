@@ -1,17 +1,11 @@
 {
-  "version": "23.2.1",
+  "version": "23.2.2",
   "published": true,
-  "publishedAt": "2026-12-29T14:30:25.447Z",
+  "publishedAt": "2026-12-29T16:51:50.320Z",
   "ar": [
-    "توضيح نية الظهرين بعد الغروب عند السيدين محمد وصادق الشيرازي.",
-    "إظهار المرجع المختار بعلامة ✓ حتى الضغط على «تم».",
-    "فصل تحديد الموقع تلقائيًا عن الاختيار اليدوي واعتماد المدينة بلمسة واحدة.",
-    "تأكيد حفظ وقت الفجر اليدوي وإظهار الوقت المحفوظ."
+    "خطوط مائلة أعرض لاحتياط الفجر وللفترة بين الغروب والمغرب وبعد منتصف الليل الشرعي، بألوان التطبيق الأصلية."
   ],
   "en": [
-    "Clarified the intention for Dhuhr and Asr after sunset for both Shirazi selections.",
-    "The selected authority stays marked with a check until you tap Done.",
-    "Automatic location is separate from manual selection. Tap a city to apply it.",
-    "Manual Fajr settings now confirm the saved time."
+    "Wider diagonal stripes for the Fajr precaution, sunset to Maghrib, and after Islamic midnight, using the original app colors."
   ]
 }

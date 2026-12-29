@@ -1,11 +1,13 @@
 {
-  "version": "23.2.2",
+  "version": "23.2.6",
   "published": true,
-  "publishedAt": "2026-12-29T16:51:50.320Z",
+  "publishedAt": "2026-12-29T21:34:40.419Z",
   "ar": [
-    "خطوط مائلة أعرض لاحتياط الفجر وللفترة بين الغروب والمغرب وبعد منتصف الليل الشرعي، بألوان التطبيق الأصلية."
+    "إخفاء شريط الظهرين أو العشاءين والعدّاد عند دخول القضاء بحسب المرجع، وإظهار حكم النيّة في التفاصيل فقط.",
+    "تحديث ألوان شريط الغروب وصلاة الليل، وعرض أربعة ألوان لأول 15 دقيقة بعد منتصف الليل الشرعي عند استمرار الشريط."
   ],
   "en": [
-    "Wider diagonal stripes for the Fajr precaution, sunset to Maghrib, and after Islamic midnight, using the original app colors."
+    "When Dhuhr and Asr or Maghrib and Isha enter Qada according to the selected authority, the bar and countdown disappear. The intention remains in the details.",
+    "Updated sunset and Night Prayer colors. The active post-midnight bar shows four colors for 15 minutes, then turns green."
   ]
 }

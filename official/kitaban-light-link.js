@@ -1,12 +1,15 @@
-// Private opt-in settings bridge of Kitaban v23.2.2.
+// Private opt-in settings bridge of Kitaban: visible synchronization feedback.
 (() => {
   const KEY='kitabanPrivateLightsLab1', DAYS=400, WEEK=7*KL.DAY;
   let pairing;try{pairing=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-  let timer=null,busy=false,pending=false,status='';
+  let timer=null,busy=false,pending=false,pendingForce=false,status='';
   const lang=(ar,en)=>prefs.lang==='en'?en:ar, el=id=>document.getElementById(id);
   const escLocal=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
   function persist(){localStorage.setItem(KEY,JSON.stringify(pairing));}
   function say(text){status=text;if(el('klStatus'))el('klStatus').textContent=text;}
+  function syncLabel(){return busy?lang('جارٍ المزامنة…','Synchronising…'):lang('مزامنة الآن','Sync now');}
+  function syncButton(){const b=el('klSyncButton');if(b){b.textContent=syncLabel();b.setAttribute('aria-busy',String(busy));}}
+  function pairStatus(){return pairing?lang('تم ربط هذا الجهاز. اضغط مزامنة الآن لتحديث الإضاءة.','This device is paired. Press Sync now to update the lights.'):lang('هذا الجهاز غير مربوط. أدخل رابط البرمجية ورمز الربط ثم اضغط ربط الإضاءة.','This device is not paired. Enter the controller URL and pairing code, then press Pair lights.');}
   function relevant(){
     const home=pairing.home, site=home.zone+'|'+home.lat.toFixed(2)+'|'+home.lon.toFixed(2);
     return {fiqh:prefs.fiqh,home,dawn:{wait:prefs.dawn?.wait??14,sites:{[site]:prefs.dawn?.sites?.[site]||{}}},enabled:pairing.enabled};
@@ -37,22 +40,27 @@
     return json;
   }
   async function sync(force=false){
-    if(!pairing)return;if(busy){pending=true;return}
+    if(!pairing){if(force)say(pairStatus());return;}
+    if(!endpointOk(pairing.endpoint)||!(/^[0-9a-f]{64}$/i.test(pairing.key||''))){if(force)say(lang('الربط غير مكتمل. أدخل الرابط ورمز الربط ثم اضغط ربط الإضاءة.','Pairing is incomplete. Enter the URL and pairing code, then press Pair lights.'));return;}
+    if(busy){pending=true;pendingForce=pendingForce||force;if(force)say(lang('المزامنة جارية؛ سيُنفّذ طلبك بعدها.','Synchronisation is already running; your request will follow.'));return;}
     const f=fingerprint();
     if(!force&&f===pairing.lastFingerprint&&Date.now()-pairing.lastSync<WEEK)return;
-    busy=true;
+    busy=true;syncButton();say(lang('بدأت المزامنة؛ جارٍ حساب مواقيت الصلاة…','Synchronisation started; calculating prayer times…'));
     try{
+      // Yield immediately so the user sees the feedback before a long calculation.
+      await new Promise(r=>setTimeout(r,0));
       const snap=structuredClone(relevant()),plan=await makePlan(snap);
       if(!pairing||fingerprint()!==f){pending=!!pairing;return}
+      say(lang('جارٍ إرسال الجدول وتحديث الإضاءة الفعلية…','Sending the timetable and applying the current lighting…'));
       const reply=await post('sync',plan);
       if(!pairing||fingerprint()!==f){pending=!!pairing;return}
       if(reply.meta?.generatedAt!==plan.generatedAt||reply.meta?.fiqh!==snap.fiqh)throw Error('Receipt mismatch');
       if(reply.scheduled===false){say(lang('حُفظ الجدول؛ سيعيد المشغّل محاولة التنفيذ.','Schedule saved; controller will retry.'));return;}
       pairing.lastFingerprint=f;pairing.lastSync=Date.now();persist();
-      say(lang('تمت المزامنة حتى '+reply.meta.last+' — '+(reply.mode==='preview'?'محاكاة':'فعلي'),
-        'Synced until '+reply.meta.last+' — '+reply.mode));
-    }catch(e){console.warn('Kitaban Lights sync pending:',e);say(lang('لم يتم تأكيد المزامنة؛ سيبقى آخر جدول محفوظ فعالاً.','Sync not confirmed; last saved schedule remains active.'))}
-    finally{busy=false;if(pending){pending=false;queueSync()}}
+      say(lang('تمت المزامنة بنجاح حتى '+reply.meta.last+' — '+(reply.mode==='preview'?'محاكاة؛ لم تُشغّل المصابيح':'فعلي؛ تم تحديث الإضاءة الحالية'),
+        'Synchronised successfully until '+reply.meta.last+' — '+(reply.mode==='preview'?'preview; no bulbs controlled':'live; current lighting applied')));
+    }catch(e){console.warn('Kitaban Lights sync pending:',e);const reason=String(e?.message||'');if(/Unauthorised|No pairing/i.test(reason))say(lang('فشل التحقق من الربط. تحقق من الرابط ورمز الربط، ثم أعد ربط الإضاءة.','Pairing authentication failed. Check the URL and pairing code, then pair again.'));else say(lang('لم يتم تأكيد المزامنة؛ تحقق من الاتصال وأعد المحاولة. سيبقى آخر جدول محفوظ فعالاً.','Sync not confirmed; check your connection and try again. The last saved timetable remains active.'))}
+    finally{busy=false;syncButton();if(pending){const forceAgain=pendingForce;pending=false;pendingForce=false;clearTimeout(timer);timer=setTimeout(()=>sync(forceAgain),350)}}
   }
   function queueSync(){if(!pairing)return;clearTimeout(timer);timer=setTimeout(()=>sync(),350);}
   async function pair(){
@@ -79,9 +87,9 @@
       '<label>'+lang('رمز الربط الخاص','Private pairing code')+'<input id="klKey" type="password" autocomplete="off"></label>'+
       names.map((n,i)=>'<label><input id="klChoice'+i+'" type="checkbox" '+((pairing?.enabled?.[i]??true)?'checked':'')+' onchange="kitabanLights.choose('+i+',this.checked)"> <span style="color:'+KL.PALETTE[i]+'">'+n+'</span></label>').join('')+
       '<button type="button" class="wide" onclick="kitabanLights.pair()">'+lang('ربط الإضاءة','Pair lights')+'</button>'+
-      '<button type="button" class="wide" onclick="kitabanLights.sync(true)">'+lang('مزامنة الآن','Sync now')+'</button>'+
+      '<button type="button" class="wide" id="klSyncButton" aria-busy="'+String(busy)+'" onclick="kitabanLights.sync(true)">'+syncLabel()+'</button>'+
       '<button type="button" class="wide" onclick="kitabanLights.unpair()">'+lang('فصل مزامنة هذا الجهاز','Disconnect this device')+'</button>'+
-      '<small id="klStatus" role="status">'+escLocal(status)+'</small>';
+      '<small id="klStatus" role="status" aria-live="polite" style="display:block;min-height:2em;padding:8px 4px">'+escLocal(status||pairStatus())+'</small>';
   }
   window.kitabanLights={card,pair,choose,sync,queueSync,unpair};
   window.addEventListener('online',queueSync);window.addEventListener('pageshow',queueSync);

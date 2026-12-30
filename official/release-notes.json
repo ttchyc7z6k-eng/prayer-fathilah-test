@@ -1,11 +1,15 @@
 {
-  "version": "23.2.8",
+  "version": "23.2.9",
   "published": true,
-  "publishedAt": "2026-12-30T00:23:02.165Z",
+  "publishedAt": "2026-12-30T00:49:24.645Z",
   "ar": [
-    "تبقى طيّة العشاءين ووقت المغرب وسهم التفاصيل ظاهرة بعد منتصف الليل الشرعي، ويختفي الشريط فقط."
+    "أضفنا مفتاح ظلّ الزوال في صف القبلة فوق مربع الظل.",
+    "عند ظهور 90° بالاتجاهين، يتحول خط القبلة المتقطع والقوس ورقم الزاوية إلى الأحمر.",
+    "تبقى تفاصيل العشاءين كاملة عند فتح الطيّة بعد منتصف الليل الشرعي، ويختفي الشريط وحده."
   ],
   "en": [
-    "After Islamic midnight, the Maghrib and Isha card keeps its start time and expandable details while the progress bar disappears."
+    "The noon shadow switch sits above the shadow reading in the Qibla row.",
+    "The dashed Qibla line, arc and angle turn red when the reading shows 90° in either direction.",
+    "After Islamic midnight, expand Maghrib and Isha to see all details. Only the progress bar is hidden."
   ]
 }

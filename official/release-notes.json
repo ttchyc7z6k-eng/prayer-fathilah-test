@@ -1,11 +1,11 @@
 {
-  "version": "23.2.10",
+  "version": "23.2.11",
   "published": true,
-  "publishedAt": "2026-12-30T01:08:29.095Z",
+  "publishedAt": "2026-12-30T16:08:59.487Z",
   "ar": [
-    "يبقى شريط العشاءين ظاهرًا بعد انقضاء الوقت كما في الظهرين، مع رسالة النية باللون الأحمر بحسب المرجع المختار."
+    "تفعيل حساب الفجر تلقائيًا في مكة المكرمة والمدينة المنورة، واستعادة مواقيت العشاءين وصلاة الليل والعدّاد في المدينتين."
   ],
   "en": [
-    "The Maghrib and Isha timeline stays visible after Islamic midnight like the Dhuhr and Asr timeline. The red intention notice follows the selected authority."
+    "Automatic Fajr calculation in Makkah and Madinah restores the Maghrib and Isha details, Night Prayer times and countdown in both cities."
   ]
 }

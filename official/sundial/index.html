@@ -191,7 +191,13 @@ const Dawn=(()=>{
   let raw=at(17.8),f=Math.ceil(raw/minute)*minute,fe=at(6.1),rise=at(.833);
   let y=+d.slice(0,4),events=[Astro.Seasons(y-1).dec_solstice,...Object.values(Astro.Seasons(y)),Astro.Seasons(y+1).mar_equinox].map(o=>o.date.getTime());
   let slot=events.filter(x=>x<=(Number.isFinite(raw)?raw:instant(d,'05:00',z))).length-1;
-  const auto=z==='Asia/Kuwait'&&p.lat>=28.5&&p.lat<=30.12&&p.lon>=46.5&&p.lon<=48.7||y===2027&&cities.some(([a,b,t])=>z===t&&Math.abs(a-p.lat)<.005&&Math.abs(b-p.lon)<.005);
+  // City coverage only. Calculate times at the actual GPS point, including on trips across years.
+  const inHolyCity=[[21.42,39.83],[24.47,39.61]].some(([lat,lon])=>{
+   const rad=Math.PI/180;
+   const h=Math.sin((p.lat-lat)*rad/2)**2+Math.cos(lat*rad)*Math.cos(p.lat*rad)*Math.sin((p.lon-lon)*rad/2)**2;
+   return h<=Math.sin(25/(2*6371))**2;
+  });
+  const auto=inHolyCity||z==='Asia/Kuwait'&&p.lat>=28.5&&p.lat<=30.12&&p.lon>=46.5&&p.lon<=48.7||y===2027&&cities.some(([a,b,t])=>z===t&&Math.abs(a-p.lat)<.005&&Math.abs(b-p.lon)<.005);
   const result={f,fe,rise,auto,season:events[slot],events};
   if(cache.size>850)cache.clear();cache.set(k,result);return result
  }

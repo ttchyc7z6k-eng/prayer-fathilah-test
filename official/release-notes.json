@@ -1,11 +1,11 @@
 {
-  "version": "23.2.12",
+  "version": "23.2.13",
   "published": true,
-  "publishedAt": "2026-12-30T16:44:58.654Z",
+  "publishedAt": "2026-12-30T16:49:43.248Z",
   "ar": [
-    "تفعيل حساب الفجر ضمن 60 كم من مركز كلٍّ من مكة المكرمة والمدينة المنورة، بحسب موقعك الفعلي في المواقيت والمزولة."
+    "اضغط على تنبيه التحقق من وقت الفجر لفتح الإدخال اليدوي مباشرة."
   ],
   "en": [
-    "Automatic Fajr within 60 km of each city centre in Makkah and Madinah, calculated at your location in Prayer Times and the Sundial."
+    "Tap the Fajr verification notice to open manual entry directly."
   ]
 }

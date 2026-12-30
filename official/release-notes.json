@@ -1,13 +1,11 @@
 {
-  "version": "23.2.6",
+  "version": "23.2.7",
   "published": true,
-  "publishedAt": "2026-12-29T21:34:40.419Z",
+  "publishedAt": "2026-12-30T00:14:09.341Z",
   "ar": [
-    "إخفاء شريط الظهرين أو العشاءين والعدّاد عند دخول القضاء بحسب المرجع، وإظهار حكم النيّة في التفاصيل فقط.",
-    "تحديث ألوان شريط الغروب وصلاة الليل، وعرض أربعة ألوان لأول 15 دقيقة بعد منتصف الليل الشرعي عند استمرار الشريط."
+    "تختفي طيّة العشاءين من منتصف الليل الشرعي حتى الفجر لجميع المراجع. تظهر الألوان الأربعة على شريط صلاة الليل وحده لأول 15 دقيقة."
   ],
   "en": [
-    "When Dhuhr and Asr or Maghrib and Isha enter Qada according to the selected authority, the bar and countdown disappear. The intention remains in the details.",
-    "Updated sunset and Night Prayer colors. The active post-midnight bar shows four colors for 15 minutes, then turns green."
+    "The Maghrib and Isha card hides from Islamic midnight until Fajr for all authorities. Only the Night Prayer bar shows the four colors for the first 15 minutes."
   ]
 }

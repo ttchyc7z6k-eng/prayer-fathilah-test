@@ -1,11 +1,11 @@
 {
-  "version": "23.2.7",
+  "version": "23.2.8",
   "published": true,
-  "publishedAt": "2026-12-30T00:14:09.341Z",
+  "publishedAt": "2026-12-30T00:23:02.165Z",
   "ar": [
-    "تختفي طيّة العشاءين من منتصف الليل الشرعي حتى الفجر لجميع المراجع. تظهر الألوان الأربعة على شريط صلاة الليل وحده لأول 15 دقيقة."
+    "تبقى طيّة العشاءين ووقت المغرب وسهم التفاصيل ظاهرة بعد منتصف الليل الشرعي، ويختفي الشريط فقط."
   ],
   "en": [
-    "The Maghrib and Isha card hides from Islamic midnight until Fajr for all authorities. Only the Night Prayer bar shows the four colors for the first 15 minutes."
+    "After Islamic midnight, the Maghrib and Isha card keeps its start time and expandable details while the progress bar disappears."
   ]
 }

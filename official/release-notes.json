@@ -1,11 +1,11 @@
 {
-  "version": "23.2.11",
+  "version": "23.2.12",
   "published": true,
-  "publishedAt": "2026-12-30T16:08:59.487Z",
+  "publishedAt": "2026-12-30T16:44:58.654Z",
   "ar": [
-    "تفعيل حساب الفجر تلقائيًا في مكة المكرمة والمدينة المنورة، واستعادة مواقيت العشاءين وصلاة الليل والعدّاد في المدينتين."
+    "تفعيل حساب الفجر ضمن 60 كم من مركز كلٍّ من مكة المكرمة والمدينة المنورة، بحسب موقعك الفعلي في المواقيت والمزولة."
   ],
   "en": [
-    "Automatic Fajr calculation in Makkah and Madinah restores the Maghrib and Isha details, Night Prayer times and countdown in both cities."
+    "Automatic Fajr within 60 km of each city centre in Makkah and Madinah, calculated at your location in Prayer Times and the Sundial."
   ]
 }

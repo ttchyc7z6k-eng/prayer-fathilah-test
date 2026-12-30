@@ -195,7 +195,7 @@ const Dawn=(()=>{
   const inHolyCity=[[21.42,39.83],[24.47,39.61]].some(([lat,lon])=>{
    const rad=Math.PI/180;
    const h=Math.sin((p.lat-lat)*rad/2)**2+Math.cos(lat*rad)*Math.cos(p.lat*rad)*Math.sin((p.lon-lon)*rad/2)**2;
-   return h<=Math.sin(25/(2*6371))**2;
+   return h<=Math.sin(60/(2*6371))**2 + 1e-16;
   });
   const auto=inHolyCity||z==='Asia/Kuwait'&&p.lat>=28.5&&p.lat<=30.12&&p.lon>=46.5&&p.lon<=48.7||y===2027&&cities.some(([a,b,t])=>z===t&&Math.abs(a-p.lat)<.005&&Math.abs(b-p.lon)<.005);
   const result={f,fe,rise,auto,season:events[slot],events};

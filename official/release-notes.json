@@ -1,11 +1,11 @@
 {
-  "version": "23.2.14",
+  "version": "23.3.0",
   "published": true,
-  "publishedAt": "2026-12-30T17:15:44.739Z",
+  "publishedAt": "2026-12-30T17:23:35.796Z",
   "ar": [
-    "توقيت الفجر تلقائيًا مع عرض المصدر في الطيّة واختيار أقرب جدول مناسب ضمن 120 كم."
+    "يظهر مصدر وقت الفجر أعلى البطاقة في الحالتين المفتوحة والمغلقة، ويتبع المدينة المختارة وتاريخها المحلي."
   ],
   "en": [
-    "Automatic Fajr with a visible source and the nearest suitable timetable within 120 km."
+    "The Fajr source stays at the top of the card, open or closed, and follows the selected city and its local date."
   ]
 }

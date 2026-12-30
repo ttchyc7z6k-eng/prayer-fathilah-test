@@ -1,15 +1,11 @@
 {
-  "version": "23.2.9",
+  "version": "23.2.10",
   "published": true,
-  "publishedAt": "2026-12-30T00:49:24.645Z",
+  "publishedAt": "2026-12-30T01:08:29.095Z",
   "ar": [
-    "أضفنا مفتاح ظلّ الزوال في صف القبلة فوق مربع الظل.",
-    "عند ظهور 90° بالاتجاهين، يتحول خط القبلة المتقطع والقوس ورقم الزاوية إلى الأحمر.",
-    "تبقى تفاصيل العشاءين كاملة عند فتح الطيّة بعد منتصف الليل الشرعي، ويختفي الشريط وحده."
+    "يبقى شريط العشاءين ظاهرًا بعد انقضاء الوقت كما في الظهرين، مع رسالة النية باللون الأحمر بحسب المرجع المختار."
   ],
   "en": [
-    "The noon shadow switch sits above the shadow reading in the Qibla row.",
-    "The dashed Qibla line, arc and angle turn red when the reading shows 90° in either direction.",
-    "After Islamic midnight, expand Maghrib and Isha to see all details. Only the progress bar is hidden."
+    "The Maghrib and Isha timeline stays visible after Islamic midnight like the Dhuhr and Asr timeline. The red intention notice follows the selected authority."
   ]
 }

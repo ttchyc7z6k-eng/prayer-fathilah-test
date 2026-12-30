@@ -1,11 +1,11 @@
 {
-  "version": "23.3.1",
+  "version": "23.3.2",
   "published": true,
-  "publishedAt": "2026-12-30T17:41:20.886Z",
+  "publishedAt": "2026-12-30T17:47:18.395Z",
   "ar": [
-    "أضفنا الشروق إلى نهاية شريط الفجر. عند توفر جدول محلي، يُعتمد الحساب الفلكي إذا لم يسبق الفجر المدرج ولم يتأخر عنه بأكثر من دقيقتين و59 ثانية، وإلا يُعتمد الجدول."
+    "يراعي اختيار مصدر الفجر أوقات الأيام السابقة واللاحقة لتفادي القفزات عند تبديل المصدر، مع بقاء حد التأخير دقيقتين و59 ثانية."
   ],
   "en": [
-    "Sunrise now marks the end of the Fajr bar. Where a local timetable is available, the app uses astronomy only from the listed time through 2 minutes 59 seconds later. Otherwise it uses the timetable."
+    "Fajr source selection now checks surrounding days to prevent abrupt changes when switching sources. The maximum delay remains 2 minutes 59 seconds."
   ]
 }

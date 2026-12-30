@@ -180,7 +180,7 @@ const Dawn=(()=>{
  }
  const place=p=>p.zone+'|'+(+p.lat).toFixed(2)+'|'+(+p.lon).toFixed(2);
  function matchesDawn(raw,reference){const delay=raw-reference;return delay>=0&&delay<=179000}
- function base(d,p){
+ function candidate(d,p){
   const z=p.zone,k=[d,z,p.lat,p.lon].join('|');
   if(cache.has(k))return cache.get(k);
   const midnight=Date.parse(d+'T00:00Z'),obs=new Astro.Observer(+p.lat,+p.lon,0);
@@ -221,9 +221,35 @@ const Dawn=(()=>{
   const useTable=!!table&&(!Number.isFinite(f)||!matchesDawn(raw,reference));
   // Keep minute precision unless rounding up would exceed the limit.
   const chosen=useTable?reference:table&&f-reference>179000?Math.ceil(raw/1000)*1000:f;
-  const result={f,fe,rise,auto:Number.isFinite(chosen),chosen,table:useTable?table:null,
+  const result={reference,localTable:table,f,fe,rise,auto:Number.isFinite(chosen),chosen,table:useTable?table:null,
     unchecked:!table&&!localKuwait&&!inHolyCity,season:events[slot],events};
   if(cache.size>850)cache.clear();cache.set(k,result);return result
+ }
+ // Propagate mandatory timetable days in both directions until a safe
+ // handover. Compare elapsed days in UTC so clock changes do not count as jumps.
+ function needsTable(d,p,step){
+  const key=step<0?'fromPast':'fromFuture',path=[];
+  let date=Date.parse(d+'T00:00Z'),cur=candidate(d,p),forced=false;
+  while(cur.localTable){
+   if(cur.table){forced=true;break}
+   if(key in cur){forced=cur[key];break}
+   path.push(cur);
+   date+=step*day;
+   const next=candidate(new Date(date).toISOString().slice(0,10),p);
+   if(!next.localTable)break;
+   const trend=next.reference-cur.reference-step*day;
+   const offset=cur.chosen-cur.reference;
+   if(offset<=minute&&Math.abs(trend-offset)<=Math.max(minute,Math.abs(trend)))break;
+   cur=next;
+  }
+  for(const item of path)item[key]=forced;
+  return forced
+ }
+ function base(d,p){
+  const c=candidate(d,p);
+  if(!c.localTable||c.table)return c;
+  if(needsTable(d,p,-1)||needsTable(d,p,1))return {...c,chosen:c.reference,table:c.localTable};
+  return c
  }
  function read(d,p,state={}){
   const b=base(d,p),r=state?.sites?.[place(p)]||{},a=r[b.season],t=r[d];

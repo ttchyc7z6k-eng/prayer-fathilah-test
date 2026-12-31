@@ -1,11 +1,11 @@
 {
-  "version": "23.3.5",
+  "version": "23.3.6",
   "published": true,
-  "publishedAt": "2026-12-31T10:54:41.132Z",
+  "publishedAt": "2026-12-31T22:07:26.458Z",
   "ar": [
-    "إصلاح تعذّر فتح التطبيق بعد التحديث."
+    "اختيار نظام عرض الوقت 12 أو 24 ساعة، مع بقاء المزولة بنظام 24 ساعة."
   ],
   "en": [
-    "Fixed app startup after the update."
+    "Choose 12- or 24-hour time throughout the app. The sundial stays on 24-hour time."
   ]
 }

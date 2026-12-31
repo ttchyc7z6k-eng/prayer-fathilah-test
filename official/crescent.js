@@ -15,7 +15,7 @@ const lday=d=>new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",mont
 const civil=d=>Date.parse(d+"T00:00:00Z");
 const hd=t=>{let z=hijriText(t);return prefs.lang==="en"?z.replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)):z.replace(/[0-9]/g,c=>"٠١٢٣٤٥٦٧٨٩"[+c])};
 const gd=d=>gregDate(d);
-const clockOnly=t=>t==null?"—":new Intl.DateTimeFormat(prefs.lang==="en"?"en-GB":"ar-KW-u-nu-latn",{timeZone:zone,hour:"2-digit",minute:"2-digit",hour12:prefs.clock==="12"}).format(new Date(t));
+const clockOnly=t=>t==null?"—":fmt(+new Date(t));
 const dateFmt=t=>t==null?"—":gd(lday(t))+" "+clockOnly(t);
 function metricColor(score){if(score==null||!Number.isFinite(score))return 7;if(score>=90)return 0;if(score>=75)return 1;if(score>=50)return 2;if(score>=35)return 3;if(score>=20)return 4;if(score>=1)return 5;return 6;}
 function interpolate(x,arr){if(!Number.isFinite(x))return null;if(x<=arr[0][0])return arr[0][1];for(let i=1;i<arr.length;i++)if(x<=arr[i][0]){let [a,b]=arr[i-1],[c,d]=arr[i];return b+(d-b)*(x-a)/(c-a)}return arr[arr.length-1][1];}

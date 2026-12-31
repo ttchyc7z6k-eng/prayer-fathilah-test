@@ -1,11 +1,11 @@
 {
-  "version": "23.3.2",
+  "version": "23.3.3",
   "published": true,
-  "publishedAt": "2026-12-30T17:47:18.395Z",
+  "publishedAt": "2026-12-31T09:02:20.337Z",
   "ar": [
-    "يراعي اختيار مصدر الفجر أوقات الأيام السابقة واللاحقة لتفادي القفزات عند تبديل المصدر، مع بقاء حد التأخير دقيقتين و59 ثانية."
+    "ثبّتنا قراءة البوصلة أثناء التصحيح وحسّنّا استجابة الأزرار وتشغيل الأذان عند عودة التطبيق إلى الواجهة."
   ],
   "en": [
-    "Fajr source selection now checks surrounding days to prevent abrupt changes when switching sources. The maximum delay remains 2 minutes 59 seconds."
+    "Compass correction holds the sensor reading while editing. Improved touch controls and foreground Adhan playback."
   ]
 }

@@ -38,6 +38,8 @@
 }
 #placeCitySearch{display:block;width:100%;margin:4px 0 6px;padding:10px;border-radius:8px;background:#102c33;color:inherit;border:1px solid #80949a;font:inherit}#placeCityCount{display:block;text-align:end;margin-bottom:5px}#adjustCompass{min-height:44px;align-self:center;padding:5px 18px;background:var(--panel);color:var(--gold);border:1px solid currentColor;border-radius:14px;font-size:15px}
 #directionDialog{box-sizing:border-box;width:min(92vw,380px);max-height:88dvh;overflow:auto;border-radius:20px;background:var(--panel);color:var(--fg);padding:18px;text-align:center;border:1px solid #998d6e;font-size:16px;line-height:1.5;margin:auto}
+#directionDialog button{touch-action:manipulation}
+#directionDialog .calActions{position:sticky;bottom:0;background:var(--panel);padding:4px 0}
 #directionDialog::backdrop{background:#00141bbf}
 #directionDialog h3,#calResult{color:var(--gold);margin:4px 0 10px}
 #directionDialog p{font-size:14px;color:var(--muted);margin:10px 0}
@@ -616,7 +618,7 @@ body.light .klField>input.klPaired::placeholder{color:#38684c}
 .klPrayerGrid .klPrayerChoice>input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;min-height:0;padding:0;margin:0;box-sizing:border-box}
 .klPrayerGrid .klPrayerChoice>span{min-width:0;white-space:nowrap}
 html[dir=ltr] .klPrayerGrid .klPrayerChoice{font-size:clamp(11px,3.15vw,16px)}
-</style><main><div id="pageScroll"><div id="homeViewSwitch" role="group" aria-label="اختيار الواجهة" hidden><button id="homePrayerView" type="button" aria-pressed="true">مواقيت الصلاة</button><button id="homeSundialView" type="button" aria-pressed="false">المزولة</button></div><div id="homeHeader"><header><div class="dates"><div id="day"></div><div id="greg" dir="ltr"></div><div id="hijri"></div></div><div class="clock"><svg viewBox="0 0 100 100" role="img" id="clock" aria-label="الوقت الحالي"><circle cx="50" cy="50" r="46" fill="none" stroke="#e7d6ac" stroke-width="2"/><line x1="50" y1="7" x2="50" y2="14" transform="rotate(0 50 50)" stroke="#e7d6ac" stroke-width="2.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(30 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(60 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><line x1="50" y1="7" x2="50" y2="14" transform="rotate(90 50 50)" stroke="#e7d6ac" stroke-width="2.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(120 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(150 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><line x1="50" y1="7" x2="50" y2="14" transform="rotate(180 50 50)" stroke="#e7d6ac" stroke-width="2.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(210 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(240 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><line x1="50" y1="7" x2="50" y2="14" transform="rotate(270 50 50)" stroke="#e7d6ac" stroke-width="2.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(300 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(330 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><g fill="#e7d6ac" font-size="10" text-anchor="middle"><text x="50" y="24">12</text><text x="78" y="54">3</text><text x="50" y="83">6</text><text x="22" y="54">9</text></g><line id="hourHand" x1="50" y1="50" x2="50" y2="30" stroke="#e7d6ac" stroke-width="4"/><line id="minuteHand" x1="50" y1="50" x2="50" y2="19" stroke="#e7d6ac" stroke-width="2.5"/><line id="secondHand" x1="50" y1="57" x2="50" y2="15" stroke="#f5a65b" stroke-width="1.3"/><circle cx="50" cy="50" r="2.5" fill="#e7d6ac"/></svg><span role="img" id="homeWeather" hidden></span></div><div class="brand"><h1>كتابًا موقوتا</h1><button id="placeOpen" onclick="showPlace()"><svg viewBox="0 0 20 24" aria-hidden="true" stroke="currentColor" stroke-width="2" fill="none"><path d="M10 22Q2 14 2 10a8 8 0 1 1 16 0Q18 14 10 22Z"/><circle cx="10" cy="10" r="3"/></svg><small>الكويت — الزهراء</small></button></div></header><div id="nightScene"><div id="nextEvent"><div id="nextInfo"><div id="eventWords"><div class="next" id="nextLabel"></div><div id="nextName"></div></div><div id="count" dir="ltr"></div></div></div></div><button type="button" id="installApp" hidden><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>تثبيت التطبيق</button></div><div id="eclipseMount" hidden></div><div id="cards" hidden></div><section id="sundialMount" hidden><iframe id="sundialFrame" title="المزولة" allow="geolocation; accelerometer; gyroscope; magnetometer" scrolling="no"></iframe></section><dialog id="homeMarjaDialog" aria-labelledby="homeMarjaTitle" onclick="if(event.target===this)this.close()"></dialog><div id="calendarPanel" hidden></div><table id="prayerTable"><thead><tr><th>الصلاة</th><th>بداية الفضيلة</th><th>نهاية الفضيلة</th><th>نهاية الوقت</th></tr></thead><tbody id="rows"></tbody></table><div id="feature" hidden></div><section id="cal" hidden><input id="date" type="date"><button id="today">اليوم</button></section><section id="extra" hidden></section><section id="notice" hidden></section><div id="foldSpace" aria-hidden="true"></div></div><nav><button id="home"><span aria-hidden="true"><svg viewBox="0 0 36 36" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="15.2"/><path d="M18 7.4V18H28"/></svg></span>المواقيت</button><button id="calendar"><span>▦</span>التقويم</button><button id="qibla"><span aria-hidden="true"><svg width="30" height="30" style="display:block;margin:auto" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><circle cx="16" cy="16" r="14.1"/><path d="M16 2v3M16 27v3M2 16h3M27 16h3"/><path d="M24.5 7.5L19 19L7.5 24.5L13 13Z"/><path d="M24.5 7.5L19 19L13 13Z" fill="currentColor"/></svg></span>بوصلة</button><button id="moonTab"><span>☾</span>الاستهلال</button><button id="settings"><span aria-hidden="true"><svg width="30" height="30" style="display:block;margin:auto" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M13.6 2h4.8l.8 3.6 2.1.9 3.1-2 3.1 3.1-2 3.1.9 2.1 3.6.8v4.8l-3.6.8-.9 2.1 2 3.1-3.1 3.1-3.1-2-2.1.9-.8 3.6h-4.8l-.8-3.6-2.1-.9-3.1 2-3.1-3.1 2-3.1-.9-2.1-3.6-.8v-4.8l3.6-.8.9-2.1-2-3.1 3.1-3.1 3.1 2 2.1-.9Z"/><circle cx="16" cy="16" r="4.7"/></svg></span>الإعدادات</button><button id="about"><span>ⓘ</span>عن التطبيق</button></nav><footer dir="ltr">v23.3.2</footer></main><dialog id="placeDialog" aria-labelledby="placeHeading"></dialog><dialog id="installGuide" aria-labelledby="installTitle"><div><h2 id="installTitle"></h2><ol></ol><button type="button"></button></div></dialog><script>(()=>{
+</style><main><div id="pageScroll"><div id="homeViewSwitch" role="group" aria-label="اختيار الواجهة" hidden><button id="homePrayerView" type="button" aria-pressed="true">مواقيت الصلاة</button><button id="homeSundialView" type="button" aria-pressed="false">المزولة</button></div><div id="homeHeader"><header><div class="dates"><div id="day"></div><div id="greg" dir="ltr"></div><div id="hijri"></div></div><div class="clock"><svg viewBox="0 0 100 100" role="img" id="clock" aria-label="الوقت الحالي"><circle cx="50" cy="50" r="46" fill="none" stroke="#e7d6ac" stroke-width="2"/><line x1="50" y1="7" x2="50" y2="14" transform="rotate(0 50 50)" stroke="#e7d6ac" stroke-width="2.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(30 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(60 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><line x1="50" y1="7" x2="50" y2="14" transform="rotate(90 50 50)" stroke="#e7d6ac" stroke-width="2.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(120 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(150 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><line x1="50" y1="7" x2="50" y2="14" transform="rotate(180 50 50)" stroke="#e7d6ac" stroke-width="2.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(210 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(240 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><line x1="50" y1="7" x2="50" y2="14" transform="rotate(270 50 50)" stroke="#e7d6ac" stroke-width="2.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(300 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><line x1="50" y1="7" x2="50" y2="11" transform="rotate(330 50 50)" stroke="#e7d6ac" stroke-width="1.5"/><g fill="#e7d6ac" font-size="10" text-anchor="middle"><text x="50" y="24">12</text><text x="78" y="54">3</text><text x="50" y="83">6</text><text x="22" y="54">9</text></g><line id="hourHand" x1="50" y1="50" x2="50" y2="30" stroke="#e7d6ac" stroke-width="4"/><line id="minuteHand" x1="50" y1="50" x2="50" y2="19" stroke="#e7d6ac" stroke-width="2.5"/><line id="secondHand" x1="50" y1="57" x2="50" y2="15" stroke="#f5a65b" stroke-width="1.3"/><circle cx="50" cy="50" r="2.5" fill="#e7d6ac"/></svg><span role="img" id="homeWeather" hidden></span></div><div class="brand"><h1>كتابًا موقوتا</h1><button id="placeOpen" onclick="showPlace()"><svg viewBox="0 0 20 24" aria-hidden="true" stroke="currentColor" stroke-width="2" fill="none"><path d="M10 22Q2 14 2 10a8 8 0 1 1 16 0Q18 14 10 22Z"/><circle cx="10" cy="10" r="3"/></svg><small>الكويت — الزهراء</small></button></div></header><div id="nightScene"><div id="nextEvent"><div id="nextInfo"><div id="eventWords"><div class="next" id="nextLabel"></div><div id="nextName"></div></div><div id="count" dir="ltr"></div></div></div></div><button type="button" id="installApp" hidden><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>تثبيت التطبيق</button></div><div id="eclipseMount" hidden></div><div id="cards" hidden></div><section id="sundialMount" hidden><iframe id="sundialFrame" title="المزولة" allow="geolocation; accelerometer; gyroscope; magnetometer" scrolling="no"></iframe></section><dialog id="homeMarjaDialog" aria-labelledby="homeMarjaTitle" onclick="if(event.target===this)this.close()"></dialog><div id="calendarPanel" hidden></div><table id="prayerTable"><thead><tr><th>الصلاة</th><th>بداية الفضيلة</th><th>نهاية الفضيلة</th><th>نهاية الوقت</th></tr></thead><tbody id="rows"></tbody></table><div id="feature" hidden></div><section id="cal" hidden><input id="date" type="date"><button id="today">اليوم</button></section><section id="extra" hidden></section><section id="notice" hidden></section><div id="foldSpace" aria-hidden="true"></div></div><nav><button id="home"><span aria-hidden="true"><svg viewBox="0 0 36 36" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="15.2"/><path d="M18 7.4V18H28"/></svg></span>المواقيت</button><button id="calendar"><span>▦</span>التقويم</button><button id="qibla"><span aria-hidden="true"><svg width="30" height="30" style="display:block;margin:auto" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><circle cx="16" cy="16" r="14.1"/><path d="M16 2v3M16 27v3M2 16h3M27 16h3"/><path d="M24.5 7.5L19 19L7.5 24.5L13 13Z"/><path d="M24.5 7.5L19 19L13 13Z" fill="currentColor"/></svg></span>بوصلة</button><button id="moonTab"><span>☾</span>الاستهلال</button><button id="settings"><span aria-hidden="true"><svg width="30" height="30" style="display:block;margin:auto" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M13.6 2h4.8l.8 3.6 2.1.9 3.1-2 3.1 3.1-2 3.1.9 2.1 3.6.8v4.8l-3.6.8-.9 2.1 2 3.1-3.1 3.1-3.1-2-2.1.9-.8 3.6h-4.8l-.8-3.6-2.1-.9-3.1 2-3.1-3.1 2-3.1-.9-2.1-3.6-.8v-4.8l3.6-.8.9-2.1-2-3.1 3.1-3.1 3.1 2 2.1-.9Z"/><circle cx="16" cy="16" r="4.7"/></svg></span>الإعدادات</button><button id="about"><span>ⓘ</span>عن التطبيق</button></nav><footer dir="ltr">v23.3.3</footer></main><dialog id="placeDialog" aria-labelledby="placeHeading"></dialog><dialog id="installGuide" aria-labelledby="installTitle"><div><h2 id="installTitle"></h2><ol></ol><button type="button"></button></div></dialog><script>(()=>{
  const button=document.getElementById('installApp'),panel=document.getElementById('installGuide');
  const standalone=matchMedia('(display-mode: standalone)');
  let pending=null,installed=false;
@@ -1388,7 +1390,7 @@ function move(n){let [y,m]=date.value.split('-').map(Number);date.value=new Date
 function bearing(){let a=prefs.lat*rad,b=21.4225*rad,l=(39.8262-prefs.lon)*rad;return (Math.atan2(Math.sin(l),Math.cos(a)*Math.tan(b)-Math.sin(a)*Math.cos(l))/rad+360)%360}
 let compassMode='both';
 const correctionKey=storagePrefix+'compassCorrection1';
-let correction=0,calMode='offset';
+let correction=0,calReading=null,calMode='offset';
 try{const n=Number(localStorage.getItem(correctionKey));if(Number.isFinite(n)&&Math.abs(n)<=180)correction=n}catch{}
 function roundDir(n){return Math.round(n*10)/10}
 function formatDir(n){return (n>0?'+':'')+n.toFixed(1)+'°'}
@@ -1397,13 +1399,25 @@ function dirNumber(id){
  return /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(str)?Number(str):NaN
 }
 function openCorrection(){
+ const dlg=$('directionDialog');
+ calReading=heading;
  calMode='offset';$('offsetDir').value=correction.toFixed(1);
+ dlg.onclose=()=>{calReading=null;portraitLayout();updateCompass()};
+ dlg.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saveDirection()}};
+ // Handle a tap before the on-screen keyboard moves the dialog on blur.
+ for(const button of dlg.querySelectorAll('button')){
+  button.ontouchend=e=>{
+   const t=e.changedTouches[0];
+   if(e.touches.length||!t||!e.cancelable||!button.contains(document.elementFromPoint(t.clientX,t.clientY)))return;
+   e.preventDefault();button.click()
+  }
+ }
  $('knownDir').oninput=()=>{calMode='known';previewDirection()};
  $('offsetDir').oninput=()=>{calMode='offset';previewDirection()};
  $('directionDialog').showModal();previewDirection()
 }
 function previewDirection(){
- const raw=heading,known=dirNumber('knownDir'),byKnown=calMode==='known';
+ const raw=calReading,known=dirNumber('knownDir'),byKnown=calMode==='known';
  $('rawDegrees').textContent=raw===null?'—':(roundDir(raw)%360).toFixed(1)+'°';
  let diff=byKnown?(raw!==null&&known>=0&&known<360?(known-raw+540)%360-180:NaN):dirNumber('offsetDir');
  const valid=raw!==null&&Math.abs(diff)<=180;
@@ -1422,7 +1436,7 @@ function stepDir(step){
 function saveDirection(reset=false){
  const n=reset?0:previewDirection();if(n===null)return;
  try{if(reset)localStorage.removeItem(correctionKey);else localStorage.setItem(correctionKey,String(n))}catch{$('calResult').textContent=words('تعذر حفظ التصحيح','Could not save correction');return}
- correction=n;$('directionDialog').close();updateCompass()
+ correction=n;$('directionDialog').close()
 }
 function compass(){
  const kaaba='<rect x="-12" y="-12" width="24" height="24" rx="2" stroke="#efd89e" stroke-width="1.5" fill="#07090a"/><path d="M-12 -5H12" stroke="#efd89e" stroke-width="2.5"/><path d="M4 9V2H8V9" fill="#efd89e"/>';
@@ -1451,15 +1465,15 @@ function compass(){
  <button id="qiblaEnable" class="wide" hidden onclick="enableCompass()">تفعيل البوصلة</button>
  <button type="button" id="adjustCompass" onclick="openCorrection()"></button>
 <dialog id="directionDialog" aria-labelledby="calTitle">
-<h3 id="calTitle">${words('تصحيح البوصلة','Compass correction')}</h3>
+<h3 id="calTitle" tabindex="-1" autofocus>${words('تصحيح البوصلة','Compass correction')}</h3>
 <div>${words('قراءة المستشعر','Sensor reading')} <bdi dir="ltr" id="rawDegrees"></bdi></div>
-<p>${words('وجّه أعلى الهاتف نحو اتجاه معلوم وأدخل درجته. أبقِ الهاتف ثابتًا حتى تحفظ التصحيح.','Point the top of the phone toward a known bearing. Enter it and hold still until you save.')}</p>
+<p>${words('وجّه أعلى الهاتف نحو اتجاه معلوم وأدخل درجته. تُثبّت قراءة المستشعر عند فتح النافذة.','Point the top of the phone toward a known bearing. The sensor reading is held when the dialog opens.')}</p>
 <label for="knownDir">${words('الاتجاه الفعلي بالدرجات','Known bearing in degrees')}</label>
 <input dir="ltr" inputmode="decimal" autocomplete="off" id="knownDir" placeholder="0 – 359.9">
 <label for="offsetDir">${words('مقدار التصحيح','Correction in degrees')}</label>
 <div class="calRow" dir="ltr"><button type="button" onclick="stepDir(-1)">−</button><input id="offsetDir" autocomplete="off" inputmode="text" dir="ltr"><button type="button" onclick="stepDir(1)">+</button></div>
 <div id="calResult" role="status"></div>
-<div class="calRow"><button id="saveDir" onclick="saveDirection()">${words('حفظ','Save')}</button><button onclick="saveDirection(true)">${words('تصفير','Reset')}</button><button onclick="$('directionDialog').close()">${words('إلغاء','Cancel')}</button></div>
+<div class="calRow calActions"><button type="button" id="saveDir" onclick="saveDirection()">${words('حفظ','Save')}</button><button type="button" onclick="saveDirection(true)">${words('تصفير','Reset')}</button><button type="button" onclick="this.closest('dialog').close()">${words('إلغاء','Cancel')}</button></div>
 </dialog>
 `;
  for(const btn of document.querySelectorAll('.bearings button'))btn.onclick=()=>{compassMode=btn.dataset.target;updateCompass()};
@@ -1526,6 +1540,10 @@ function enterQibla(){
 function orientation(e){if(page!==2||!compassListening)return;let v=e.webkitCompassHeading??(e.absolute&&e.alpha!=null?(360-e.alpha)%360:null);if(v===null||!Number.isFinite(v))return;if(e.webkitCompassHeading!=null&&v<0)return;const first=heading===null;heading=(v+360)%360;compassGranted=true;compassDenied=false;clearTimeout(compassWait);if(first){compassReady=false;updateCompass()}else if(!compassFrame)compassFrame=requestAnimationFrame(()=>{compassFrame=0;if(page===2&&compassListening)updateCompass()})}
 function updateCompass(){
  if(page!==2||!$('qiblaRose'))return;
+ if($('directionDialog')?.open){
+  if(calReading===null&&heading!==null){calReading=heading;previewDirection()}
+  return
+ }
  refreshMoon();
  const q=bearing(),above=!!moonState&&!moonState.below,ready=heading!==null;
  if(!above&&compassMode==='moon')compassMode='both';
@@ -1539,7 +1557,7 @@ function updateCompass(){
  setText('compassTitle',focusMoon?words('اتجاه القمر','Moon direction'):words('اتجاه القبلة','Qibla direction'));
  setText('compassPlace',prefs.name);
  setText('adjustCompass',words('تصحيح البوصلة','Compass correction')+(correction?'  ·  \u2066'+formatDir(correction)+'\u2069':''));
- if($('directionDialog').open)previewDirection();
+ 
  setText('qAngle',degrees(q));setText('qiblaHeading',ready?degrees(corrected):'—');
  $('moonBearing').classList.toggle('below',!!moonState?.below);
  setText('moonBearing',above?degrees(moonState.az):moonState?words('القمر تحت الأفق','Moon below horizon'):'—');
@@ -1575,7 +1593,7 @@ function updateCompass(){
  const html=onMoon&&!onQ?mText+qText:qText+mText;
  const el=$('qiblaInstruction');if(el.innerHTML!==html)el.innerHTML=html
 }
-function portraitLayout(){document.body.classList.toggle("onCompass",page===2);const landscape=page===2&&innerWidth>innerHeight;document.body.classList.toggle('qibla-rotated',landscape);if(landscape){let angle=screen.orientation?.angle??window.orientation??90;document.body.style.setProperty('--qibla-rotation',angle===270||angle===-90?'90deg':'-90deg')}}
+function portraitLayout(){if($('directionDialog')?.open)return;document.body.classList.toggle("onCompass",page===2);const landscape=page===2&&innerWidth>innerHeight;document.body.classList.toggle('qibla-rotated',landscape);if(landscape){let angle=screen.orientation?.angle??window.orientation??90;document.body.style.setProperty('--qibla-rotation',angle===270||angle===-90?'90deg':'-90deg')}}
 function resumeCompass(){if(page!==2||document.hidden)return;startCompass();portraitLayout()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(page===2)stopCompass()}else resumeCompass()});window.addEventListener('pageshow',resumeCompass);window.addEventListener('pagehide',()=>{if(page===2)stopCompass()});
 window.addEventListener('resize',portraitLayout);window.addEventListener('orientationchange',portraitLayout);screen.orientation?.addEventListener?.('change',portraitLayout);
@@ -1729,7 +1747,7 @@ function aboutView(previewId=null){const en=prefs.lang==='en',t=(a,b)=>en?b:a,X=
  const nightGraphic=`${scale([[0,t('الغروب','Sunset')],[1/3,'⅓'],[1/2,'½'],[2/3,'⅔'],[1,nightEndLabel]])}${lineBar(t('فضيلة العشاء','Isha Fathilah'),part(a.rows[4][1]),1/3,1,'#a6b5ff',t(g.isha==='maghrib'?'المغرب–الثلث':'الشفق–الثلث',g.isha==='maghrib'?'Maghrib–⅓':'Twilight–⅓'))}${lineBar(t('صلاة الليل','Night prayer'),g.np,part(a.n.f),1,'#a6c8b6',g.nightEntry==='midnight'?t('الإجزاء: النصف–الثلث الأخير · الفضيلة: الثلث الأخير–الفجر','Ordinary: midnight–last third · Fathilah: last third–dawn'):g.np===2/3?t('الثلث الأخير–الفجر','Last third–dawn'):t('النصف–الفجر','Midpoint–dawn'),g.nightEntry==='midnight'?1/2:null)}<p>${t('منتصف الليل الشرعي: نصف المدة بين الغروب و','Religious midnight: halfway from sunset to ')}${nightEndLabel}.</p>`;
  const methodBody=`<div class="calcIllustration"><h3 style="color:var(--ink0)">${t('صلاة الفجر','Fajr')}</h3>${horizon(true)}<p>${t('تُظهر طيّة الفجر مصدر الوقت. عند اختيار جدول مدينة ضمن 120 كم يُؤخذ منه الفجر وحده. يُحسب الإمساك قبله بعشر دقائق، ويُستخدم فجر اليوم التالي لحساب الليل عند من يعتمد الفجر. زاوية الحساب الفلكي 17.8°. يبدأ وقت الفضيلة بعد الاحتياط المحدد وينتهي عند 6.1° تحت الأفق.','The Fajr panel shows the source. A city timetable within 120 km supplies Fajr only. Imsak is ten minutes earlier. Night calculations use the following dawn where applicable. The astronomical angle is 17.8°. Fathilah starts after the selected precaution and ends at 6.1° below the horizon.')}</p></div><div class="calcIllustration"><h3>${t('الظهر والعصر','Dhuhr & Asr')}</h3><p>${method}</p>${scale([[0,'0'],[1/2,'7/7'],[1,'14/7']])}${lineBar(t('فضيلة الظهر','Dhuhr Fathilah'),0,g.d,14,'#f3d36a',fiqhRange('0',g.d+'/7'))}${lineBar(t('فضيلة العصر','Asr Fathilah'),g.a,g.b,14,'#f5a65b',fiqhRange(g.a?g.a+'/7':'0',g.b+'/7'))}</div><div class="calcIllustration"><h3 style="color:var(--ink3)">${t('المغرب والعشاء','Maghrib & Isha')}</h3>${horizon(false)}<p>${t('المغرب: 15 دقيقة بعد الغروب؛ زوال الشفق: انخفاض الشمس 15° تحت الأفق.','Maghrib: 15 minutes after sunset; twilight end: 15° below the horizon.')}</p></div><div class="calcIllustration"><h3>${t('حساب أجزاء الليل','Parts of the night')}</h3>${nightGraphic}</div>`;
  if(previewId)return methodBody;
- $('feature').innerHTML=`<div class="aboutPage" dir="${en?'ltr':'rtl'}"><div class="panel credit"><h2>${t('كتابًا موقوتا','Kitaban Mawquta')}</h2><p>${t('عن التطبيق','About the App')}</p><p>${t('إعداد وتطوير','Prepared and Developed by')}<br><strong>${t('م. يوسف العبدالمحسن','Eng. Yousef Alabdulmohsen')}</strong></p></div>${aboutFold("shakhisAbout",t("الشاخص وحساب الظل","Gnomon and shadow calculation"),shakhisImage(en))}<details class="panel calcDiagrams tidyFold" id="compareF"><summary>${t("مقارنة أوقات الفضيلة بين المراجع","Compare Fathilah times")}</summary><div id="comparisonMount"></div></details><details class="panel tidyFold methodBox" id="aboutMethods"><summary>${t("حساب مواقيت الصلاة وفضائلها","Prayer and Fathilah calculations")}</summary><div class="pickLine"><button type="button" id="methodChoice" aria-controls="methodDialog" aria-expanded="false" onclick="showMethods()"><span>${fiqhName(getFiqh(methodGroup(prefs.fiqh)))}</span> <span aria-hidden="true">⌄</span></button><span class="viewNote">${t("للعرض فقط","View only")}</span><div id="methodDialog" hidden role="group" aria-label="${t('اختيار المرجع للعرض','Preview a calculation')}"></div></div><details id="methodFold" class="calcDiagrams" open><summary>${t("الرسوم التوضيحية","Calculation diagrams")}</summary><div id="methodContent">${methodBody}</div></details></details><details class="panel tidyFold"><summary>${t("نية ما في الذمة","Intention of the prayer owed")}</summary><p>${t('يقصد المصلي الصلاة الواجبة في ذمته قربةً إلى الله تعالى دون تعيين كونها أداءً أو قضاءً. ولا يشترط التلفظ بالنية.','The worshipper intends the obligatory prayer owed, seeking closeness to Allah, without specifying Ada’ or Qada’. The intention need not be spoken.')}</p><p>${t('نية الصلاة لمتعمد التأخير بحسب المرجع المختار:','Prayer intention for deliberate delay, for the selected authority:') }</p><p>${t('الظهران بين الغروب والمغرب الشرعي: ','Dhuhr and Asr between sunset and Maghrib: ')}<strong>${intentionLabel(g.dayLate)}</strong></p><p>${t('العشاءان بين منتصف الليل الشرعي والفجر الصادق: ','Maghrib and Isha from Islamic midnight to true dawn: ')}<strong>${intentionLabel(g.nightLate)}</strong></p></details>${aboutFold("ayatAbout",t("صلاة الآيات","Ayat prayer"),ayatHow())}<details class="panel tidyFold" id="aboutFast"><summary>${t("صيام الدهر","Dahr fasting")}</summary>${fastExplanation()}</details><details class="panel tidyFold" id="sourceNotice"><summary>${t("المصادر والتنويه","Sources and notice")}</summary><p style="text-align:center"><a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:var(--gold)">${t('بيانات الطقس من Open-Meteo','Weather data by Open-Meteo')}</a></p><p>${t('استند إعداد التطبيق إلى النصوص الفقهية للمراجع الواردة في المجموعات الحسابية، دون مراجعة مكاتبهم. حسابات الويدجت ثابتة وفق فتاوى السيد السيستاني.','The app uses the juristic texts of the calculation groups; their offices have not been consulted. Widgets retain the Al-Sistani calculation.')}</p><p style="text-align:center">v23.3.2</p></details></div>`; buildComparison(); }
+ $('feature').innerHTML=`<div class="aboutPage" dir="${en?'ltr':'rtl'}"><div class="panel credit"><h2>${t('كتابًا موقوتا','Kitaban Mawquta')}</h2><p>${t('عن التطبيق','About the App')}</p><p>${t('إعداد وتطوير','Prepared and Developed by')}<br><strong>${t('م. يوسف العبدالمحسن','Eng. Yousef Alabdulmohsen')}</strong></p></div>${aboutFold("shakhisAbout",t("الشاخص وحساب الظل","Gnomon and shadow calculation"),shakhisImage(en))}<details class="panel calcDiagrams tidyFold" id="compareF"><summary>${t("مقارنة أوقات الفضيلة بين المراجع","Compare Fathilah times")}</summary><div id="comparisonMount"></div></details><details class="panel tidyFold methodBox" id="aboutMethods"><summary>${t("حساب مواقيت الصلاة وفضائلها","Prayer and Fathilah calculations")}</summary><div class="pickLine"><button type="button" id="methodChoice" aria-controls="methodDialog" aria-expanded="false" onclick="showMethods()"><span>${fiqhName(getFiqh(methodGroup(prefs.fiqh)))}</span> <span aria-hidden="true">⌄</span></button><span class="viewNote">${t("للعرض فقط","View only")}</span><div id="methodDialog" hidden role="group" aria-label="${t('اختيار المرجع للعرض','Preview a calculation')}"></div></div><details id="methodFold" class="calcDiagrams" open><summary>${t("الرسوم التوضيحية","Calculation diagrams")}</summary><div id="methodContent">${methodBody}</div></details></details><details class="panel tidyFold"><summary>${t("نية ما في الذمة","Intention of the prayer owed")}</summary><p>${t('يقصد المصلي الصلاة الواجبة في ذمته قربةً إلى الله تعالى دون تعيين كونها أداءً أو قضاءً. ولا يشترط التلفظ بالنية.','The worshipper intends the obligatory prayer owed, seeking closeness to Allah, without specifying Ada’ or Qada’. The intention need not be spoken.')}</p><p>${t('نية الصلاة لمتعمد التأخير بحسب المرجع المختار:','Prayer intention for deliberate delay, for the selected authority:') }</p><p>${t('الظهران بين الغروب والمغرب الشرعي: ','Dhuhr and Asr between sunset and Maghrib: ')}<strong>${intentionLabel(g.dayLate)}</strong></p><p>${t('العشاءان بين منتصف الليل الشرعي والفجر الصادق: ','Maghrib and Isha from Islamic midnight to true dawn: ')}<strong>${intentionLabel(g.nightLate)}</strong></p></details>${aboutFold("ayatAbout",t("صلاة الآيات","Ayat prayer"),ayatHow())}<details class="panel tidyFold" id="aboutFast"><summary>${t("صيام الدهر","Dahr fasting")}</summary>${fastExplanation()}</details><details class="panel tidyFold" id="sourceNotice"><summary>${t("المصادر والتنويه","Sources and notice")}</summary><p style="text-align:center"><a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:var(--gold)">${t('بيانات الطقس من Open-Meteo','Weather data by Open-Meteo')}</a></p><p>${t('استند إعداد التطبيق إلى النصوص الفقهية للمراجع الواردة في المجموعات الحسابية، دون مراجعة مكاتبهم. حسابات الويدجت ثابتة وفق فتاوى السيد السيستاني.','The app uses the juristic texts of the calculation groups; their offices have not been consulted. Widgets retain the Al-Sistani calculation.')}</p><p style="text-align:center">v23.3.3</p></details></div>`; buildComparison(); }
 
 let fiqhOpen=false;
 function openFiqhSettings(){
@@ -1793,7 +1811,7 @@ function settingsView(){const t=words;
  ${settingsFold('audio',t('الأذان والتنبيهات الصوتية','Adhan and audio alerts'),'<div id="alertsContent">'+notifications()+'</div>',settingsSummary('audio'))}
  ${settingsFold('install',t('تثبيت التطبيق على الشاشة الرئيسية','Add app to Home Screen'),'<button class="wide" type="button" id="settingsInstallButton" onclick="kitabanInstall.request()">'+t('تثبيت التطبيق على الشاشة الرئيسية','Add app to Home Screen')+'</button>',window.kitabanInstall.isInstalled()?t('مثبت','Installed'):'')}
  ${settingsFold('widgets',t('الويدجت','Widgets'),'<div class="widgetLinks">'+[['prayers',t('الصلاة','Prayer')],['moon',t('الاستهلال','Crescent')]].map(([id,label])=>'<a class="widgetRow" href="./widgets/?lang='+prefs.lang+'#'+id+'">'+settingIcon(id)+'<span>'+label+'</span>'+settingIcon('chevron')+'</a>').join('')+'</div><small>'+t('للآيفون والآيباد عبر Scriptable','For iPhone and iPad via Scriptable')+'</small>')}
- ${settingsFold('updates',t('التحديثات','Updates'),'<button class="wide" onclick="checkUpdates(true)">'+t('التحقق من التحديثات','Check for updates')+'</button><small id="updateStatus" role="status"></small><h3>'+t('ما الجديد في نسخة v23.3.2','What is new in v23.3.2')+'</h3><ul><li>'+t('يراعي اختيار مصدر الفجر أوقات الأيام السابقة واللاحقة لتفادي القفزات عند تبديل المصدر، مع بقاء حد التأخير دقيقتين و59 ثانية.','Fajr source selection now checks surrounding days to prevent abrupt changes when switching sources. The maximum delay remains 2 minutes 59 seconds.')+'</li></ul>','v23.3.2')}
+ ${settingsFold('updates',t('التحديثات','Updates'),'<button class="wide" onclick="checkUpdates(true)">'+t('التحقق من التحديثات','Check for updates')+'</button><small id="updateStatus" role="status"></small><h3>'+t('ما الجديد في نسخة v23.3.3','What is new in v23.3.3')+'</h3><ul><li>'+t('ثبّتنا قراءة البوصلة أثناء التصحيح وحسّنّا استجابة الأزرار وتشغيل الأذان عند عودة التطبيق إلى الواجهة.','Compass correction holds the sensor reading while editing. Improved touch controls and foreground Adhan playback.')+'</li></ul>','v23.3.3')}
  ${settingsFold('lights',t('إضاءات الفضيلة','Fathilah Lights'),'<div id="klMount">'+(window.kitabanLights?window.kitabanLights.card():'<small id="klLoading" role="status">'+t('رابط الإضاءة غير جاهز بعد.','The lighting connection is not ready yet.')+'</small><button type="button" class="wide" onclick="retryKitabanLights()">'+t('إعادة تحميل رابط الإضاءة','Retry lighting connection')+'</button>')+'</div>')}
  ${settingsFold('reset',t('استعادة الإعدادات','Restore settings'),`<button class="wide" onclick="if(confirm(words('استعادة الإعدادات الافتراضية؟','Restore defaults?'))){kitabanPush.reset();prefs=structuredClone(defaults);zone=prefs.zone;save();settingsView();tick()}">${t('استعادة الإعدادات الافتراضية','Restore default settings')}</button>`)}
  </section>`;dRefresh();kitabanPush.refresh();updateSettingsSummaries();window.kitabanInstall.sync()
@@ -1830,7 +1848,17 @@ function banner(text,action,fn,timeout=0){
  let close=document.createElement('button');close.textContent='×';close.setAttribute('aria-label',words('إغلاق','Close'));close.onclick=()=>box.remove();box.append(close);
  document.body.append(box);if(timeout)bannerTimer=setTimeout(()=>box.remove(),timeout)
 }
-function primeAudio(){
+let unlocked=false;
+function unlockMedia(){
+ if(unlocked||playing)return;
+ // Unlock the same media element used for the scheduled recording.
+ const silent='data:audio/wav;base64,UklGRmQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+ unlocked=true;
+ audio.src=silent;
+ audio.play().catch(()=>{if(audio.src===silent)unlocked=false})
+}
+function primeAudio(gesture=true){
+ if(gesture)unlockMedia();
  try{
  const AC=window.AudioContext||window.webkitAudioContext;
  if(!AC)return;
@@ -1841,16 +1869,37 @@ function primeAudio(){
  if(context.state!=='running')context.resume().catch(()=>{});
  }catch(e){}
 }
-function arm(){if(prefs.enabled||testTimer)primeAudio()}
+function arm(e){
+ if(!prefs.enabled&&!testTimer)return;
+ primeAudio(!!e);
+ if(e&&e.type!=='touchend'&&$('soundBanner')?.dataset.unlock)$('soundBanner').remove()
+}
+function audioReady(){
+ if(document.hidden||!prefs.enabled)return;
+ arm();
+ alerts();
+ if(!playing&&!$('soundBanner')&&(selectedSound('a')||selectedSound('t'))&&context?.state!=='running'&&!unlocked){
+  banner(words('المس الشاشة لتفعيل الصوت لهذه الجلسة','Tap to enable sound for this session'),words('تفعيل','Enable'),()=>primeAudio());
+  $('soundBanner').dataset.unlock='1'
+ }
+}
+window.addEventListener('pageshow',audioReady);
+document.addEventListener('keydown',arm,true);
 document.addEventListener('click',arm,true);
 document.addEventListener('touchend',arm,{capture:true,passive:true});
+let previousSession;
+function restoreSession(){
+ try{if(previousSession!==undefined&&navigator.audioSession?.type==='playback')navigator.audioSession.type=previousSession}catch{}
+ previousSession=undefined
+}
 function stopSound(){
+ restoreSession();
  ++soundRun;clearInterval(testTimer);testTimer=0;playing='';
  if(source){source.onended=null;try{source.stop()}catch(e){}source.disconnect();source=null}
- audio.onended=null;audio.pause();audio.removeAttribute('src');audio.load();
+ audio.onended=null;audio.pause();
  $('soundBanner')?.remove();soundStatus('')
 }
-const buffers=new Map();
+const buffers=new Map(),prefetched=new Map();
 function prepare(v){
  if(!context)return null;
  if(!buffers.has(v)){
@@ -1865,24 +1914,34 @@ async function playTone(v,preview=false,title=''){
  if(!audioFiles[v]){if(preview){stopSound();soundStatus(words('اختر صوتًا للمعاينة','Choose a sound to preview'))}return}
  if(!preview&&playing&&playing[0]==='a'&&v[0]==='t'){soundStatus(title);return}
  stopSound();const run=soundRun;playing=v;
+ try{if(navigator.audioSession){previousSession=navigator.audioSession.type;navigator.audioSession.type='playback'}}catch{}
  if(preview)primeAudio();
+ else if(context&&context.state!=='running')primeAudio(false);
  const name=title||words('معاينة الصوت','Sound preview');
- const done=()=>{if(soundRun!==run)return;playing='';source=null;$('soundBanner')?.remove();soundStatus(words('انتهى التشغيل','Playback finished'))};
+ const done=()=>{if(soundRun!==run)return;restoreSession();playing='';source=null;$('soundBanner')?.remove();soundStatus(words('انتهى التشغيل','Playback finished'))};
  const started=()=>{if(soundRun!==run)return;soundStatus(name);banner(name,words('إيقاف','Stop'),stopSound)};
  function webPlay(buffer){
   if(!buffer||context?.state!=='running')return false;
   try{source=context.createBufferSource();source.buffer=buffer;source.connect(context.destination);source.onended=done;source.start();started();return true}catch(e){return false}
  }
+ if(!preview&&context&&context.state!=='running'){
+  await Promise.race([context.resume().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,400))]);
+  if(run!==soundRun)return
+ }
  if(!preview&&context?.state==='running'){
-  const buffer=await prepare(v);if(run!==soundRun||webPlay(buffer))return
+  const buffer=await Promise.race([prepare(v),new Promise(resolve=>setTimeout(resolve,2000))]);if(run!==soundRun||webPlay(buffer))return
  }
  try{
   audio.muted=false;audio.src=audioFiles[v];audio.onended=done;
-  await audio.play();started()
+  let timeout;
+  try{await Promise.race([audio.play(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new DOMException('Playback blocked','NotAllowedError')),5000)})])}
+  finally{clearTimeout(timeout)}
+  started()
  }catch(e){
   if(run!==soundRun)return;
-  const buffer=await prepare(v);if(run!==soundRun||webPlay(buffer))return;
-  playing='';const msg=e.name==='NotAllowedError'?words('اضغط لتشغيل الصوت','Tap to play audio'):words('تعذّر تشغيل الملف الصوتي','Audio file could not play');
+  audio.pause();audio.onended=null;
+  const buffer=context?.state==='running'?await Promise.race([prepare(v),new Promise(resolve=>setTimeout(resolve,2000))]):null;if(run!==soundRun||webPlay(buffer))return;
+  restoreSession();playing='';const msg=e.name==='NotAllowedError'?words('اضغط لتشغيل الصوت','Tap to play audio'):words('تعذّر تشغيل الملف الصوتي','Audio file could not play');
   soundStatus(msg);banner(name+' · '+msg,words('تشغيل','Play'),()=>playTone(v,true,title),60000)
  }
 }
@@ -1903,7 +1962,13 @@ function alerts(){
  for(let dateKey of [prior,day]){
  const a=schedule(dateKey),times=prayerTimes(a);
  a.rows.forEach((r,i)=>[times[i],r[1],r[2]-prefs.minutes*M].forEach((t,j)=>{
- if(!Number.isFinite(t)||!eligible(i,j)||(j===2&&t<r[1])||now<t||now-t>=30000)return;
+ if(!Number.isFinite(t)||!eligible(i,j)||(j===2&&t<r[1]))return;
+ if(now<t){
+  const upcoming=prefs.sounds[i]?.[j];
+  if(t-now<=60000&&audioFiles[upcoming]&&context&&!buffers.has(upcoming)&&prefetched.get(upcoming)!==t){prefetched.set(upcoming,t);prepare(upcoming)}
+  return
+ }
+ if(now-t>=60000)return;
  const v=prefs.sounds[i]?.[j],key=i+':'+j+':'+t;
  if((!audioFiles[v]&&v!=='silent')||fired.has(key))return;
  try{if(sessionStorage.getItem(storagePrefix+'lastAlert'+i+j)===key)return;sessionStorage.setItem(storagePrefix+'lastAlert'+i+j,key)}catch(e){}
@@ -1914,14 +1979,14 @@ function alerts(){
  }))
  }
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){arm();alerts()}});
+document.addEventListener('visibilitychange',audioReady);
 
 const translations={"تثبيت التطبيق":"Install app","بوصلة":"Compass","التقويم الميلادي":"Gregorian calendar","نهاية الوقت":"End time","الاستهلال":"Crescent","عن التطبيق":"About","الصلاة القادمة":"Next prayer","الفضيلة القادمة":"Next Fathilah","كتابًا موقوتا": "Kitaban Mawquta", "الصلاة": "Prayer", "بداية الفضيلة": "Fathilah start", "نهاية الفضيلة": "Fathilah end", "المواقيت": "Prayer times", "التقويم": "Calendar", "القبلة": "Qibla", "الإعدادات": "Settings", "الفجر": "Fajr", "الظهر": "Dhuhr", "العصر": "Asr", "المغرب": "Maghrib", "العشاء": "Isha", "صلاة الليل": "Night prayer", "المتبقي من الفضيلة": "Fathilah remaining", "الفجر الصادق": "True dawn", "الشروق": "Sunrise", "الغروب": "Sunset", "ثلث الليل": "One-third of night", "منتصف الليل الشرعي": "Islamic midnight", "الأحد": "Sun", "الاثنين": "Mon", "الثلاثاء": "Tue", "الأربعاء": "Wed", "الخميس": "Thu", "الجمعة": "Fri", "السبت": "Sat", "العودة إلى اليوم": "Back to today", "اتجاه القبلة": "Qibla direction", "اتجاه الهاتف": "Phone heading", "زاوية القبلة": "Qibla bearing", "فعّل البوصلة": "Enable compass", "أنت باتجاه القبلة": "Facing Qibla", "استدر": "Turn", "يميناً": "right", "يساراً": "left", "تفعيل البوصلة": "Enable compass", "قد يكون اتجاه المستشعر مغناطيسياً؛ تحقق من المعايرة.": "Sensor heading may be magnetic; check calibration.", "تعذر تفعيل البوصلة": "Could not enable compass", "الموقع الجغرافي": "Location", "تحديد الموقع تلقائياً": "Detect location automatically", "خط العرض": "Latitude", "خط الطول": "Longitude", "اسم الموقع": "Location name", "المنطقة الزمنية": "Time zone", "حفظ الموقع اليدوي": "Save manual location", "التاريخ الهجري": "Hijri date", "تصحيح التاريخ بحسب ثبوت الهلال": "Adjust date for moon sighting", "العرض والمظهر": "Display and appearance", "نظام الساعة": "Clock format", "12 ساعة": "12-hour", "24 ساعة": "24-hour", "المظهر": "Appearance", "داكن": "Dark", "فاتح": "Light", "تلقائي": "Automatic", "إظهار الثواني في عداد الفضيلة": "Show seconds in Fathilah countdown", "الحسابات الفلكية المعتمدة": "Astronomical parameters", "الفجر 18°، الاحتياط 15 دقيقة، نهاية الفضيلة 6.1°": "Fajr 18°, caution 15 min, Fathilah end 6.1°", "الظهر: احتياط دقيقتان، نهاية الفضيلة 4/7": "Dhuhr: 2 min caution, Fathilah end 4/7", "العصر: 2/7 إلى 6/7": "Asr: 2/7 to 6/7", "المغرب: 15 دقيقة بعد الغروب، العشاء 15°، ثلث الليل، صلاة الليل منتصف الليل": "Maghrib: 15 min after sunset; Isha 15°, one-third of night; night prayer at midnight", "إعدادات التنبيهات ❮": "Notification settings ›", "استعادة الإعدادات الافتراضية": "Restore defaults", "تحقق من الإحداثيات والمنطقة الزمنية": "Check coordinates and time zone", "جرس هادئ": "Soft bell", "طنات متتابعة": "Gentle pulses", "حفيف متكرر": "Repeated soft whoosh", "صامت": "Silent", "إيقاف": "Off", "رحيم مؤذن زاده الأردبيلي": "Rahim Moazzenzadeh Ardabili", "حسين صبحدل": "Hossein Sobhdel", "عبد الباسط عبد الصمد": "Abdul Basit Abdus Samad", "التحقق من التحديثات":"Check for updates","التنبيهات": "Alerts", "تفعيل التنبيهات": "Enable notifications", "دخول الوقت": "Adhan", "قبل نهاية الفضيلة": "Before Fathilah ends", "التنبيه قبل نهاية الفضيلة": "Alert before Fathilah ends", "دقيقة": "min", "إيقاف الصوت": "Stop sound", "السماح بتشغيل الصوت / اختبار": "Enable sound / test", "اختر الصوت لمعاينته. لتفعيل الصوت اضغط زر الاختبار بعد فتح التطبيق. التنبيهات أثناء فتح التطبيق فقط؛ لا تشغيل مجدول في الخلفية.": "Select a sound to preview. Tap Test after opening the app to enable audio. Alerts work only while the app is open; no scheduled background playback.", "العودة إلى الإعدادات": "Back to settings", "تعذر تشغيل الصوت؛ اضغط زر الاختبار للسماح بالتشغيل.": "Audio blocked; tap Test to enable playback.", "اقتراب نهاية الفضيلة": "Fathilah ending soon", "الكويت — الزهراء": "Zahra, Kuwait", "الموقع الحالي": "Current location", "الموقع غير متاح": "Location unavailable", "تعذر تحديد الموقع": "Could not detect location", "تعذر معرفة اسم الموقع؛ يمكنك إدخاله يدوياً": "Location name unavailable; enter it manually", "معاينة الصوت": "Preview sound", "الوقت الحالي": "Current time"};
 function tr(v){if(prefs.lang!=='en')return v;let t=String(v);if(translations[t.trim()])return t.replace(t.trim(),translations[t.trim()]);for(let k of Object.keys(translations).sort((a,b)=>b.length-a.length))t=t.split(k).join(translations[k]);return t}
 const originals=new WeakMap();function translateUI(){document.documentElement.lang=prefs.lang;document.documentElement.dir=prefs.lang==='en'?'ltr':'rtl';document.title=tr('كتابًا موقوتا');let walker=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode()){if(n.parentElement.closest('script,style,#cards,#homeViewSwitch'))continue;let old=originals.get(n);if(!old||n.nodeValue!==old.last)old={source:n.nodeValue};let v=tr(old.source);if(n.nodeValue!==v)n.nodeValue=v;old.last=v;originals.set(n,old)}document.querySelectorAll('[aria-label]').forEach(e=>{let a=e.getAttribute('aria-label');if(prefs.lang==='en')e.setAttribute('aria-label',tr(a))})}
 
 window.addEventListener('DOMContentLoaded',()=>{if(page===5)window.crescentCalendar?.()});
-['home','calendar','qibla','settings','about','moonTab'].forEach((x,i)=>$(x).onclick=i===2?enterQibla:()=>go(i));save();let restoredPage=0;try{const entry=new URL(location.href);if(['home','moon'].includes(entry.searchParams.get('view'))){restoredPage=entry.searchParams.get('view')==='moon'?5:0;entry.searchParams.delete('view');history.replaceState(history.state,'',entry.href)}else restoredPage=Number(localStorage.getItem(storagePrefix+'prayerPage'))||0}catch(e){};go([0,1,2,3,4,5].includes(restoredPage)?restoredPage:0);setInterval(()=>{tick();alerts()},1000);alerts();let swRegistration=null,updateBusy=false,reloading=false;var pendingReload=false;
+['home','calendar','qibla','settings','about','moonTab'].forEach((x,i)=>$(x).onclick=i===2?enterQibla:()=>go(i));save();let restoredPage=0;try{const entry=new URL(location.href);if(['home','moon'].includes(entry.searchParams.get('view'))){restoredPage=entry.searchParams.get('view')==='moon'?5:0;entry.searchParams.delete('view');history.replaceState(history.state,'',entry.href)}else restoredPage=Number(localStorage.getItem(storagePrefix+'prayerPage'))||0}catch(e){};go([0,1,2,3,4,5].includes(restoredPage)?restoredPage:0);setInterval(alerts,1000);setInterval(tick,1000);alerts();let swRegistration=null,updateBusy=false,reloading=false;var pendingReload=false;
 function updateMessage(ar,en){const el=$('updateStatus');if(el)el.textContent=prefs.lang==='en'?en:ar}
 const updateKey='kitaban-updated:'+location.pathname.replace(/index[.]html$/,'');
 const loadedVersion=document.querySelector('main footer').textContent.trim();
@@ -1935,7 +2000,7 @@ try{
   const notice=document.createElement('div');
   notice.setAttribute('role','status');
   notice.style.cssText='position:fixed;z-index:99999;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);background:#142b32;color:var(--gold);border:1px solid currentColor;border-radius:14px;padding:10px 18px;white-space:nowrap;pointer-events:none';
-  notice.textContent=(prefs.lang==='en'?en:ar)+' · '+words('استمرارية توقيت الفجر','Smoother Fajr timing');notice.style.whiteSpace='normal';notice.style.width='min(90%,520px)';notice.style.textAlign='center';
+  notice.textContent=(prefs.lang==='en'?en:ar)+' · '+words('تصحيح البوصلة وصوت الأذان','Compass correction and Adhan audio');notice.style.whiteSpace='normal';notice.style.width='min(90%,520px)';notice.style.textAlign='center';
   document.body.append(notice);
   setTimeout(()=>notice.remove(),4000);
  }

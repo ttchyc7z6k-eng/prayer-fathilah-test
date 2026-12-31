@@ -1,4 +1,4 @@
-const RELEASE='23.3.3';
+const RELEASE='23.3.4';
 const base=new URL(self.registration.scope),legacy=!base.pathname.endsWith('/official/');
 const source=legacy?'./official/index.html':'./index.html';
 const prefix=legacy?'prayer-':'kitaban-official-';
@@ -23,11 +23,22 @@ self.addEventListener('message',e=>{if(e.data?.type==='SKIP_WAITING')self.skipWa
 // Web Push must show a visible notification on every delivery (including iOS).
 self.addEventListener('push',e=>e.waitUntil((async()=>{
  let p={};try{p=e.data?.json()||{}}catch{}
- const title=typeof p.title==='string'?p.title.slice(0,140):'كتابًا موقوتا';
- const body=typeof p.body==='string'?p.body.slice(0,600):'';
+ let title=typeof p.title==='string'?p.title.slice(0,140).trim():'كتابًا موقوتا';
+ let body=typeof p.body==='string'?p.body.slice(0,600).trim():'';
+ // Use the language of the localized payload; the OS controls the surrounding chrome.
+ const language=(title+' '+body).match(/[A-Za-z\u0600-\u06ff]/u)?.[0];
+ const ar=language?!/[A-Za-z]/.test(language):p.lang!=='en';
+ if(/^release-/.test(p.id||'')){
+  const version=title.match(/\b[vV]?(\d+\.\d+\.\d+)\b/)?.[1]||String(p.id).match(/^release-[vV]?(\d+\.\d+\.\d+)(?:$|[-_])/i)?.[1];
+  if(version){
+   title=ar?'تحديث التطبيق':'App update';
+   if(!/\n\s*[•●-]\s/.test(body))body=body.replace(/^[•●-]\s*/,'');
+   body=(ar?'الإصدار ':'Version ')+(ar?'\u2066'+version+'\u2069':version)+(body?'\n'+body:'')
+  }
+ }
  const view=p.view==='moon'?'moon':'home';
  const source=typeof p.source==='string'&&/^https:\/\/arabic\.nojumi\.org\/news\/\d{1,8}$/.test(p.source)?p.source:null;
- await self.registration.showNotification(title,{body,icon:'./icon-192.png',tag:typeof p.id==='string'?p.id.slice(0,120):'kitaban',data:{view,source},renotify:false});
+ await self.registration.showNotification(title,{body,lang:ar?'ar':'en',dir:ar?'rtl':'ltr',icon:'./icon-192.png',tag:typeof p.id==='string'?p.id.slice(0,120):'kitaban',data:{view,source},renotify:false});
  if(/^release-/.test(p.id||""))try{await self.registration.update()}catch{}
 })()));
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil((async()=>{

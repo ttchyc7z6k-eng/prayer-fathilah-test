@@ -1,11 +1,11 @@
 {
-  "version": "23.3.4",
+  "version": "23.3.5",
   "published": true,
-  "publishedAt": "2026-12-31T09:15:43.189Z",
+  "publishedAt": "2026-12-31T10:54:41.132Z",
   "ar": [
-    "تحسين تنسيق الإشعارات واختصار عنوان التحديث."
+    "إصلاح تعذّر فتح التطبيق بعد التحديث."
   ],
   "en": [
-    "Improved notification formatting and shorter update titles."
+    "Fixed app startup after the update."
   ]
 }

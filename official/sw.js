@@ -23,8 +23,12 @@ self.addEventListener('message',e=>{if(e.data?.type==='SKIP_WAITING')self.skipWa
 // Web Push must show a visible notification on every delivery (including iOS).
 self.addEventListener('push',e=>e.waitUntil((async()=>{
  let p={};try{p=e.data?.json()||{}}catch{}
- let title=typeof p.title==='string'?p.title.slice(0,140).trim():'كتابًا موقوتا';
+ let title=typeof p.title==='string'?p.title.slice(0,140).trim():'';
  let body=typeof p.body==='string'?p.body.slice(0,600).trim():'';
+ // The OS supplies the app name in its notification attribution.
+ const appPrefix=/^(?:كتاب(?:ًا|اً|ا)?\s+موقوت(?:ًا|اً|ا)?|kitaban(?:\s+mawquta)?|prayer\s*(?:&|and)\s*fathilah)(?:\s*[:·–—|\-]\s*|\s*$)/iu;
+ title=title.replace(appPrefix,'').trim();
+ body=body.replace(appPrefix,'').trim();
  // Use the language of the localized payload; the OS controls the surrounding chrome.
  const language=(title+' '+body).match(/[A-Za-z\u0600-\u06ff]/u)?.[0];
  const ar=language?!/[A-Za-z]/.test(language):p.lang!=='en';
@@ -36,6 +40,7 @@ self.addEventListener('push',e=>e.waitUntil((async()=>{
    body=(ar?'الإصدار ':'Version ')+(ar?'\u2066'+version+'\u2069':version)+(body?'\n'+body:'')
   }
  }
+ if(!title)title=ar?'تنبيه':'Notification';
  const view=p.view==='moon'?'moon':'home';
  const source=typeof p.source==='string'&&/^https:\/\/arabic\.nojumi\.org\/news\/\d{1,8}$/.test(p.source)?p.source:null;
  await self.registration.showNotification(title,{body,lang:ar?'ar':'en',dir:ar?'rtl':'ltr',icon:'./icon-192.png',tag:typeof p.id==='string'?p.id.slice(0,120):'kitaban',data:{view,source},renotify:false});

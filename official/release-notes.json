@@ -1,11 +1,11 @@
 {
-  "version": "23.3.6",
+  "version": "23.3.7",
   "published": true,
-  "publishedAt": "2026-12-31T22:07:26.458Z",
+  "publishedAt": "2027-01-01T05:09:42.067Z",
   "ar": [
-    "اختيار نظام عرض الوقت 12 أو 24 ساعة، مع بقاء المزولة بنظام 24 ساعة."
+    "شريط أحمر مقطّع للعشائين بعد منتصف الليل الشرعي بحسب الحكم، وتصحيح توقيت ظهور احتياط الفجر."
   ],
   "en": [
-    "Choose 12- or 24-hour time throughout the app. The sundial stays on 24-hour time."
+    "Red segmented Maghrib and Isha bar after Islamic midnight where applicable, and corrected Fajr precaution timing."
   ]
 }

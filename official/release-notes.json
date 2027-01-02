@@ -1,11 +1,11 @@
 {
-  "version": "23.3.7",
+  "version": "23.3.8",
   "published": true,
-  "publishedAt": "2027-01-01T05:09:42.067Z",
+  "publishedAt": "2027-01-02T00:13:08.938Z",
   "ar": [
-    "شريط أحمر مقطّع للعشائين بعد منتصف الليل الشرعي بحسب الحكم، وتصحيح توقيت ظهور احتياط الفجر."
+    "إضافة التوقيع الشخصي للمطوّر في صفحة عن التطبيق."
   ],
   "en": [
-    "Red segmented Maghrib and Isha bar after Islamic midnight where applicable, and corrected Fajr precaution timing."
+    "Added the developer’s personal signature to the About page."
   ]
 }

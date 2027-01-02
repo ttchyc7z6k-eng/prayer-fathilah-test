@@ -1,11 +1,11 @@
 {
-  "version": "23.3.9",
+  "version": "23.3.10",
   "published": true,
-  "publishedAt": "2027-01-02T00:16:55.376Z",
+  "publishedAt": "2027-01-02T00:26:37.041Z",
   "ar": [
-    "دمج التوقيع الشخصي مع ألوان التطبيق دون خلفية."
+    "تبسيط صفحة عن التطبيق وتصغير التوقيع الشخصي."
   ],
   "en": [
-    "Integrated the personal signature with the app’s colours, without a background."
+    "Simplified the About page and made the personal signature smaller."
   ]
 }

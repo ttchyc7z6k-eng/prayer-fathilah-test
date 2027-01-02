@@ -1,11 +1,11 @@
 {
-  "version": "23.4.0",
+  "version": "23.4.1",
   "published": true,
-  "publishedAt": "2027-01-02T19:46:03.013Z",
+  "publishedAt": "2027-01-02T19:51:07.377Z",
   "ar": [
-    "تبسيط صفحة عن التطبيق وتصغير التوقيع الشخصي."
+    "تظهر الأشرطة كاملة في الطيات المغلقة دون تسميات، وتتتابع فضيلتا المغرب والعشاء على مستوى واحد. تختفي الأشرطة عند انقضاء الوقت."
   ],
   "en": [
-    "Simplified the About page and made the personal signature smaller."
+    "Closed cards show full timelines without labels. Maghrib and Isha share one row. Expired bars disappear in both views."
   ]
 }
